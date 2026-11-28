@@ -1,5 +1,5 @@
 {
-  "revision": 77,
+  "revision": 140,
   "brief": {
     "question": "Rebuild the core of the tree modeler: a node graph (Tree/Trunk/Branch/Leaf generators), properties panel on the left, material editor, mesh editor, and a 3D viewport with perspective and orthographic views — no presets.",
     "purpose": "A working first version in Rust + macroquad the person can tweak later.",
@@ -376,6 +376,6 @@
       "confidence": "observed"
     }
   ],
-  "handoff": "Pictures 37-52 done. Move request: F:\\PROJECTS\\ARTCRAFT\\GitHub\\TreeCraft already held a copy of the whole project from 2026-11-18 (with .git, app, craft.json and the other records). I brought its app/ up to date with robocopy, copying only newer files (17), skipping target and tmp_crops and deleting nothing, and copied handoff.md. The copy there builds on its own (cargo build --release with --manifest-path; TreeCraft.exe made). Craft Anything's own records (craft.json, feed.json, investigation, checks, conversation) were NOT moved: Auto mode refuses touching them. Those at F: are still yesterday's, and this project keeps running from C:\\Users\\sgv3d\\Documents\\Craft Anything\\speedtree-modeler. To finish the move, the person moves or copies the whole folder while no build is running, then opens F:\\...\\TreeCraft as the project in Craft Anything.",
-  "updated": "2026-11-19T16:56:08Z"
+  "handoff": "Pictures 85-112 done; the manual link is https://mangoesart.github.io/TreeCraft/ (2026-11-28).\n\nCheck 123 (locked file):\n- target\\debug\\TreeCraft.exe was running (the person's open TreeCraft, pid 30552), so cargo couldn't replace it.\n- Fixed without closing it: the running file was renamed to TreeCraft.running-20261128-105638.exe (Windows allows renaming a running exe). After that, cargo build and rebuild_check both passed.\n- If it happens again, do the same: rename the running exe in target\\debug, then rebuild. Don't kill the person's process.\n- No code change was needed; 39 tests pass.\n\nStill unverified: mechanics behavior against the original (needs measurement); the spine-walk formulas and radius taper (unk_cb364103d504cff6).",
+  "updated": "2026-11-28T15:56:59Z"
 }

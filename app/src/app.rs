@@ -2717,6 +2717,10 @@ impl App {
                         // the template's layout (mode, length, angle, radius) with neutral
                         // shape and no material (picture-22)
                         n.p.neutralize();
+                        // picture 113: caps and decorations show their own icons
+                        if let Some(code) = crate::nodeicons::template_icon(&t.name) {
+                            n.p.extra.insert("Node:Icon".into(), code);
+                        }
                     }
                     if t.kind != Kind::Leaf {
                         prev = Some(id);
@@ -3070,17 +3074,11 @@ impl App {
             // with a yellow chain of segments, like the original's spine-only node
             let spine_only = n.kind.makes_spines() && crate::gen::pex(&n.p, "Skin:Type", 0.0) as i32 == 3;
             let sub = if spine_only { format!("{} spine only", self.instance_count(n.id)) } else { sub };
-            let header = if spine_only { Color::new(0.07, 0.07, 0.07, 1.0) } else { head(n.kind) };
-            {
-                use crate::nodeicons::NodeIcon as I;
-                crate::nodeicons::set_next(match n.kind {
-                    Kind::Tree => I::Tree,
-                    Kind::Trunk => I::Trunk,
-                    Kind::Branch => I::Branch,
-                    Kind::Leaf if crate::gen::pex(&n.p, "Leaves:Frond", 0.0) > 0.5 => I::Frond,
-                    Kind::Leaf => I::Leaf,
-                });
-            }
+            // picture 113: the icon by what the generator makes, on its own colour (caps orange,
+            // decorations ochre, fronds teal, spine-only black) or its kind's header colour
+            let icon = crate::nodeicons::icon_for(n);
+            let header = crate::nodeicons::icon_color(icon).unwrap_or_else(|| if spine_only { Color::new(0.07, 0.07, 0.07, 1.0) } else { head(n.kind) });
+            crate::nodeicons::set_next(icon);
             // Circle nodes (picture 87): the name goes on in a pass after every node, so no node
             // covers it
             // (picture 88: no count under the name; the count is on the wire's circle)
@@ -3091,7 +3089,7 @@ impl App {
             } else {
                 draw_box(ui, r, header, alpha, outline, &n.name, "");
             }
-            if spine_only {
+            if spine_only && !circle {
                 let rb = (nh - hh) * 0.36;
                 let bc = vec2(r.x + r.w - rb - 7.0 * z, r.y + hh + (nh - hh) * 0.5);
                 draw_circle(bc.x, bc.y, rb + 1.5 * z, fade(Color::new(0.95, 0.78, 0.15, 1.0), alpha));
@@ -5013,12 +5011,13 @@ pub(crate) fn draw_node_shape(ui: &mut Ui, style: usize, r: Rect, header: Color,
             let (cx, cy, rad) = (r.x + r.w * 0.5, r.y + r.h * 0.5, r.w.min(r.h) * 0.5);
             draw_circle(cx + 2.0, cy + 3.0, rad, shadow);
             draw_circle(cx, cy, rad, fade(Color::new(0.04, 0.04, 0.05, 1.0), alpha));
-            draw_circle(cx, cy, rad * 0.8, fade(header, alpha));
+            // picture 113: the colour fills most of the disc inside a thin dark rim
+            draw_circle(cx, cy, rad * 0.88, fade(header, alpha));
             let (c, t) = line(1.5);
             draw_circle_lines(cx, cy, rad, t, c);
             // the kind's icon in the disc (picture 66), or its first letter when it has none
             if icon != crate::nodeicons::NodeIcon::None {
-                crate::nodeicons::draw(icon, cx, cy, rad * 0.8, header, alpha);
+                crate::nodeicons::draw(icon, cx, cy, rad * 0.86, header, alpha);
             } else {
                 let letter: String = title.chars().next().map(|c| c.to_uppercase().to_string()).unwrap_or_default();
                 ui.text_center(&letter, Rect::new(r.x, r.y, r.w, r.h), (rad * 0.9).max(9.0), fade(text, alpha));

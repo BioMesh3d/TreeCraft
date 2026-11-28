@@ -1,3 +1,6 @@
 cargo:rerun-if-changed=src/icon_art.rs
 cargo:rerun-if-changed=build.rs
+cargo:rerun-if-changed=src
+cargo:rustc-env=TREECRAFT_BUILD_DATE=2026-11-28 16:10 UTC
+cargo:rustc-env=TREECRAFT_REV=local build
 cargo:rustc-link-arg-bins=C:\Users\sgv3d\Documents\Craft Anything\speedtree-modeler\app\target\debug\build\treecraft-a58d18c2d2c58f80\out\treecraft_icon.res

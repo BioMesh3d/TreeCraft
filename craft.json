@@ -7,10 +7,10 @@
     "path": "C:\\Program Files\\SpeedTree\\SpeedTree Modeler v10.2.0\\win64\\SpeedTree_Modeler.exe"
   },
   "stack": "Rust + macroquad",
-  "status": "building",
-  "note": "Improving the build…",
+  "status": "needs_you",
+  "note": "Claude Code stopped: You've hit your 5-hour limit · resets 3:10pm (America/Toronto)",
   "created_ms": 1794110733302,
-  "updated_ms": 1795107440164,
+  "updated_ms": 1795882451948,
   "checks": [
     {
       "round": 1,
@@ -7462,6 +7462,4107 @@
       "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
       "artifacts": [],
       "at_ms": 1795106911646
+    },
+    {
+      "round": 62,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795106905145
+    },
+    {
+      "round": 62,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-60\\screenshot.png"
+      ],
+      "at_ms": 1795106908388
+    },
+    {
+      "round": 62,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.2 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1350 leaves, 18216 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-60\\self-test.json"
+      ],
+      "at_ms": 1795106911632,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 62,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795106911645,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 62,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795106911646
+    },
+    {
+      "round": 63,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795110748609
+    },
+    {
+      "round": 63,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-63\\screenshot.png"
+      ],
+      "at_ms": 1795110751832
+    },
+    {
+      "round": 63,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.2 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1350 leaves, 18216 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-63\\self-test.json"
+      ],
+      "at_ms": 1795110755112,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 63,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795110755127,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 63,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795110755127
+    },
+    {
+      "round": 64,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795111560172
+    },
+    {
+      "round": 64,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-64\\screenshot.png"
+      ],
+      "at_ms": 1795111563288
+    },
+    {
+      "round": 64,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.2 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1350 leaves, 18216 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-64\\self-test.json"
+      ],
+      "at_ms": 1795111566909,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 64,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795111566924,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 64,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795111566925
+    },
+    {
+      "round": 65,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795112243235
+    },
+    {
+      "round": 65,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-65\\screenshot.png"
+      ],
+      "at_ms": 1795112246318
+    },
+    {
+      "round": 65,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.2 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1350 leaves, 18216 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-65\\self-test.json"
+      ],
+      "at_ms": 1795112249605,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 65,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795112249621,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 65,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795112249622
+    },
+    {
+      "round": 66,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795130902309
+    },
+    {
+      "round": 66,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-66\\screenshot.png"
+      ],
+      "at_ms": 1795130905432
+    },
+    {
+      "round": 66,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18000 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-66\\self-test.json"
+      ],
+      "at_ms": 1795130909146,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 66,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795130909161,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 66,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795130909161
+    },
+    {
+      "round": 67,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795142157483
+    },
+    {
+      "round": 67,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-67\\screenshot.png"
+      ],
+      "at_ms": 1795142160579
+    },
+    {
+      "round": 67,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18000 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-67\\self-test.json"
+      ],
+      "at_ms": 1795142163835,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 67,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795142163850,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 67,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795142163850
+    },
+    {
+      "round": 68,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795143072175
+    },
+    {
+      "round": 68,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-68\\screenshot.png"
+      ],
+      "at_ms": 1795143075236
+    },
+    {
+      "round": 68,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18000 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-68\\self-test.json"
+      ],
+      "at_ms": 1795143078474,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 68,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795143078489,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 68,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795143078489
+    },
+    {
+      "round": 69,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795148300053
+    },
+    {
+      "round": 69,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-69\\screenshot.png"
+      ],
+      "at_ms": 1795148303181
+    },
+    {
+      "round": 69,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18000 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-69\\self-test.json"
+      ],
+      "at_ms": 1795148306866,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 69,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795148306891,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 69,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795148306892
+    },
+    {
+      "round": 70,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795154089091
+    },
+    {
+      "round": 70,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-70\\screenshot.png"
+      ],
+      "at_ms": 1795154092294
+    },
+    {
+      "round": 70,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18000 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-70\\self-test.json"
+      ],
+      "at_ms": 1795154095985,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 70,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795154096004,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 70,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795154096005
+    },
+    {
+      "round": 71,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795182435440
+    },
+    {
+      "round": 71,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-71\\screenshot.png"
+      ],
+      "at_ms": 1795182438493
+    },
+    {
+      "round": 71,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18000 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-71\\self-test.json"
+      ],
+      "at_ms": 1795182442143,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 71,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795182442159,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 71,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795182442159
+    },
+    {
+      "round": 72,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795183587806
+    },
+    {
+      "round": 72,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-72\\screenshot.png"
+      ],
+      "at_ms": 1795183590898
+    },
+    {
+      "round": 72,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18000 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-72\\self-test.json"
+      ],
+      "at_ms": 1795183594527,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 72,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795183594542,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 72,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795183594543
+    },
+    {
+      "round": 73,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795216666839
+    },
+    {
+      "round": 73,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-73\\screenshot.png"
+      ],
+      "at_ms": 1795216669999
+    },
+    {
+      "round": 73,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18000 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-73\\self-test.json"
+      ],
+      "at_ms": 1795216673426,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 73,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795216673442,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 73,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795216673442
+    },
+    {
+      "round": 74,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795236885306
+    },
+    {
+      "round": 74,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-74\\screenshot.png"
+      ],
+      "at_ms": 1795236888339
+    },
+    {
+      "round": 74,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18000 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-74\\self-test.json"
+      ],
+      "at_ms": 1795236891728,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 74,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795236891742,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 74,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795236891742
+    },
+    {
+      "round": 75,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795237595681
+    },
+    {
+      "round": 75,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-75\\screenshot.png"
+      ],
+      "at_ms": 1795237598701
+    },
+    {
+      "round": 75,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18000 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-75\\self-test.json"
+      ],
+      "at_ms": 1795237601943,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 75,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795237601960,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 75,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795237601961
+    },
+    {
+      "round": 76,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795273732705
+    },
+    {
+      "round": 76,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-76\\screenshot.png"
+      ],
+      "at_ms": 1795273735799
+    },
+    {
+      "round": 76,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18000 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-76\\self-test.json"
+      ],
+      "at_ms": 1795273739021,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 76,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795273739036,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 76,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795273739036
+    },
+    {
+      "round": 77,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795275788139
+    },
+    {
+      "round": 77,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-77\\screenshot.png"
+      ],
+      "at_ms": 1795275791140
+    },
+    {
+      "round": 77,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18000 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-77\\self-test.json"
+      ],
+      "at_ms": 1795275794369,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 77,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795275794386,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 77,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795275794387
+    },
+    {
+      "round": 78,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795277260011
+    },
+    {
+      "round": 78,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-78\\screenshot.png"
+      ],
+      "at_ms": 1795277262997
+    },
+    {
+      "round": 78,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18000 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-78\\self-test.json"
+      ],
+      "at_ms": 1795277266131,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 78,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795277266147,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 78,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795277266147
+    },
+    {
+      "round": 79,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795278007049
+    },
+    {
+      "round": 79,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-79\\screenshot.png"
+      ],
+      "at_ms": 1795278010097
+    },
+    {
+      "round": 79,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18000 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-79\\self-test.json"
+      ],
+      "at_ms": 1795278013327,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 79,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795278013342,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 79,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795278013342
+    },
+    {
+      "round": 80,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795282194754
+    },
+    {
+      "round": 80,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-80\\screenshot.png"
+      ],
+      "at_ms": 1795282199299
+    },
+    {
+      "round": 80,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18447 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-80\\self-test.json"
+      ],
+      "at_ms": 1795282204013,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 80,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795282204034,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 80,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795282204034
+    },
+    {
+      "round": 81,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795282733386
+    },
+    {
+      "round": 81,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-81\\screenshot.png"
+      ],
+      "at_ms": 1795282737863
+    },
+    {
+      "round": 81,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18447 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-81\\self-test.json"
+      ],
+      "at_ms": 1795282743023,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 81,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795282743041,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 81,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795282743042
+    },
+    {
+      "round": 82,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795283916538
+    },
+    {
+      "round": 82,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-82\\screenshot.png"
+      ],
+      "at_ms": 1795283921049
+    },
+    {
+      "round": 82,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18447 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-82\\self-test.json"
+      ],
+      "at_ms": 1795283925743,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 82,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795283925759,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 82,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795283925759
+    },
+    {
+      "round": 83,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795328774958
+    },
+    {
+      "round": 83,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-83\\screenshot.png"
+      ],
+      "at_ms": 1795328778115
+    },
+    {
+      "round": 83,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18447 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-83\\self-test.json"
+      ],
+      "at_ms": 1795328781384,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 83,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795328781403,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 83,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795328781403
+    },
+    {
+      "round": 84,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795356951669
+    },
+    {
+      "round": 84,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-84\\screenshot.png"
+      ],
+      "at_ms": 1795356954688
+    },
+    {
+      "round": 84,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18447 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-84\\self-test.json"
+      ],
+      "at_ms": 1795356957933,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 84,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795356957951,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 84,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795356957951
+    },
+    {
+      "round": 85,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795366953030
+    },
+    {
+      "round": 85,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-85\\screenshot.png"
+      ],
+      "at_ms": 1795366956305
+    },
+    {
+      "round": 85,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18447 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-85\\self-test.json"
+      ],
+      "at_ms": 1795366959516,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 85,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795366959532,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 85,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795366959532
+    },
+    {
+      "round": 86,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795368541902
+    },
+    {
+      "round": 86,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-86\\screenshot.png"
+      ],
+      "at_ms": 1795368544914
+    },
+    {
+      "round": 86,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18447 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-86\\self-test.json"
+      ],
+      "at_ms": 1795368548109,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 86,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795368548123,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 86,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795368548124
+    },
+    {
+      "round": 87,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795387237065
+    },
+    {
+      "round": 87,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-87\\screenshot.png"
+      ],
+      "at_ms": 1795387240137
+    },
+    {
+      "round": 87,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18447 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-87\\self-test.json"
+      ],
+      "at_ms": 1795387243522,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 87,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795387243566,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 87,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795387243567
+    },
+    {
+      "round": 88,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795388302056
+    },
+    {
+      "round": 88,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-88\\screenshot.png"
+      ],
+      "at_ms": 1795388305094
+    },
+    {
+      "round": 88,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18447 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-88\\self-test.json"
+      ],
+      "at_ms": 1795388308371,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 88,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795388308393,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 88,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795388308393
+    },
+    {
+      "round": 89,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795388982939
+    },
+    {
+      "round": 89,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-89\\screenshot.png"
+      ],
+      "at_ms": 1795388985958
+    },
+    {
+      "round": 89,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18447 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-89\\self-test.json"
+      ],
+      "at_ms": 1795388989642,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 89,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795388989658,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 89,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795388989658
+    },
+    {
+      "round": 90,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795408143025
+    },
+    {
+      "round": 90,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-90\\screenshot.png"
+      ],
+      "at_ms": 1795408146073
+    },
+    {
+      "round": 90,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18447 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-90\\self-test.json"
+      ],
+      "at_ms": 1795408149790,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 90,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795408149807,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 90,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795408149807
+    },
+    {
+      "round": 91,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795411020760
+    },
+    {
+      "round": 91,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-91\\screenshot.png"
+      ],
+      "at_ms": 1795411023961
+    },
+    {
+      "round": 91,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18447 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-91\\self-test.json"
+      ],
+      "at_ms": 1795411027156,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 91,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795411027171,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 91,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795411027171
+    },
+    {
+      "round": 92,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795412375895
+    },
+    {
+      "round": 92,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-92\\screenshot.png"
+      ],
+      "at_ms": 1795412380428
+    },
+    {
+      "round": 92,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18447 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-92\\self-test.json"
+      ],
+      "at_ms": 1795412385646,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 92,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795412385662,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 92,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795412385662
+    },
+    {
+      "round": 93,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795437773644
+    },
+    {
+      "round": 93,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-93\\screenshot.png"
+      ],
+      "at_ms": 1795437778288
+    },
+    {
+      "round": 93,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18447 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-93\\self-test.json"
+      ],
+      "at_ms": 1795437783207,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 93,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795437783227,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 93,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795437783227
+    },
+    {
+      "round": 94,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795496662056
+    },
+    {
+      "round": 94,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-94\\screenshot.png"
+      ],
+      "at_ms": 1795496666744
+    },
+    {
+      "round": 94,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18447 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-94\\self-test.json"
+      ],
+      "at_ms": 1795496672010,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 94,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795496672028,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 94,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795496672028
+    },
+    {
+      "round": 95,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795497842876
+    },
+    {
+      "round": 95,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-95\\screenshot.png"
+      ],
+      "at_ms": 1795497846890
+    },
+    {
+      "round": 95,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18000 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-95\\self-test.json"
+      ],
+      "at_ms": 1795497850300,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 95,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795497850321,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 95,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795497850321
+    },
+    {
+      "round": 96,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795499473241
+    },
+    {
+      "round": 96,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-96\\screenshot.png"
+      ],
+      "at_ms": 1795499476342
+    },
+    {
+      "round": 96,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18000 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-96\\self-test.json"
+      ],
+      "at_ms": 1795499479724,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 96,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795499479746,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 96,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795499479746
+    },
+    {
+      "round": 97,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795524989151
+    },
+    {
+      "round": 97,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1600×900).",
+      "artifacts": [
+        "checks\\round-97\\screenshot.png"
+      ],
+      "at_ms": 1795524990376
+    },
+    {
+      "round": 97,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18000 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-97\\self-test.json"
+      ],
+      "at_ms": 1795524992269,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 97,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795524992289,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 97,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795524992289
+    },
+    {
+      "round": 98,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795566446664
+    },
+    {
+      "round": 98,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-98\\screenshot.png"
+      ],
+      "at_ms": 1795566449786
+    },
+    {
+      "round": 98,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18000 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-98\\self-test.json"
+      ],
+      "at_ms": 1795566453006,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 98,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795566453024,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 98,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795566453024
+    },
+    {
+      "round": 99,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795566932625
+    },
+    {
+      "round": 99,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-99\\screenshot.png"
+      ],
+      "at_ms": 1795566935713
+    },
+    {
+      "round": 99,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18000 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-99\\self-test.json"
+      ],
+      "at_ms": 1795566939023,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 99,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795566939040,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 99,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795566939040
+    },
+    {
+      "round": 100,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795578708077
+    },
+    {
+      "round": 100,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-100\\screenshot.png"
+      ],
+      "at_ms": 1795578711176
+    },
+    {
+      "round": 100,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18000 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-100\\self-test.json"
+      ],
+      "at_ms": 1795578714677,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 100,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795578714701,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 100,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795578714701
+    },
+    {
+      "round": 101,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795580464029
+    },
+    {
+      "round": 101,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-101\\screenshot.png"
+      ],
+      "at_ms": 1795580467278
+    },
+    {
+      "round": 101,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18000 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-101\\self-test.json"
+      ],
+      "at_ms": 1795580470817,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 101,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795580470840,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 101,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795580470841
+    },
+    {
+      "round": 102,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795581478174
+    },
+    {
+      "round": 102,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-102\\screenshot.png"
+      ],
+      "at_ms": 1795581481349
+    },
+    {
+      "round": 102,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18000 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-102\\self-test.json"
+      ],
+      "at_ms": 1795581484743,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 102,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795581484765,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 102,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795581484765
+    },
+    {
+      "round": 103,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795659564311
+    },
+    {
+      "round": 103,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-103\\screenshot.png"
+      ],
+      "at_ms": 1795659568199
+    },
+    {
+      "round": 103,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18000 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-103\\self-test.json"
+      ],
+      "at_ms": 1795659571490,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 103,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795659571510,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 103,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795659571510
+    },
+    {
+      "round": 104,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795660727506
+    },
+    {
+      "round": 104,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-104\\screenshot.png"
+      ],
+      "at_ms": 1795660730708
+    },
+    {
+      "round": 104,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18000 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-104\\self-test.json"
+      ],
+      "at_ms": 1795660735469,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 104,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795660735487,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 104,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795660735487
+    },
+    {
+      "round": 105,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795669805515
+    },
+    {
+      "round": 105,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-105\\screenshot.png"
+      ],
+      "at_ms": 1795669808598
+    },
+    {
+      "round": 105,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18000 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-105\\self-test.json"
+      ],
+      "at_ms": 1795669812217,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 105,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795669812238,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 105,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795669812238
+    },
+    {
+      "round": 106,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795670938506
+    },
+    {
+      "round": 106,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-106\\screenshot.png"
+      ],
+      "at_ms": 1795670941547
+    },
+    {
+      "round": 106,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18000 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-106\\self-test.json"
+      ],
+      "at_ms": 1795670944864,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 106,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795670944884,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 106,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795670944884
+    },
+    {
+      "round": 107,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795698021648
+    },
+    {
+      "round": 107,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-107\\screenshot.png"
+      ],
+      "at_ms": 1795698024799
+    },
+    {
+      "round": 107,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18000 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-107\\self-test.json"
+      ],
+      "at_ms": 1795698028174,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 107,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795698028201,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 107,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795698028201
+    },
+    {
+      "round": 108,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795715915895
+    },
+    {
+      "round": 108,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-108\\screenshot.png"
+      ],
+      "at_ms": 1795715919041
+    },
+    {
+      "round": 108,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18000 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-108\\self-test.json"
+      ],
+      "at_ms": 1795715922420,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 108,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795715922440,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 108,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795715922440
+    },
+    {
+      "round": 109,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795716234401
+    },
+    {
+      "round": 109,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1600×900).",
+      "artifacts": [
+        "checks\\round-109\\screenshot.png"
+      ],
+      "at_ms": 1795716235657
+    },
+    {
+      "round": 109,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18000 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-109\\self-test.json"
+      ],
+      "at_ms": 1795716237857,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 109,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795716237878,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 109,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795716237878
+    },
+    {
+      "round": 110,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795733153305
+    },
+    {
+      "round": 110,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-110\\screenshot.png"
+      ],
+      "at_ms": 1795733156537
+    },
+    {
+      "round": 110,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18000 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-110\\self-test.json"
+      ],
+      "at_ms": 1795733159963,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 110,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795733159986,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 110,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795733159986
+    },
+    {
+      "round": 111,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795733807738
+    },
+    {
+      "round": 111,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-111\\screenshot.png"
+      ],
+      "at_ms": 1795733810836
+    },
+    {
+      "round": 111,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18000 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-111\\self-test.json"
+      ],
+      "at_ms": 1795733814181,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 111,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795733814202,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 111,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795733814203
+    },
+    {
+      "round": 112,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795734590600
+    },
+    {
+      "round": 112,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-112\\screenshot.png"
+      ],
+      "at_ms": 1795734593802
+    },
+    {
+      "round": 112,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18000 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-112\\self-test.json"
+      ],
+      "at_ms": 1795734597422,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 112,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795734597445,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 112,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795734597445
+    },
+    {
+      "round": 113,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795744598893
+    },
+    {
+      "round": 113,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-113\\screenshot.png"
+      ],
+      "at_ms": 1795744602194
+    },
+    {
+      "round": 113,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18000 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-113\\self-test.json"
+      ],
+      "at_ms": 1795744607493,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 113,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795744607520,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 113,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795744607520
+    },
+    {
+      "round": 114,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795745798209
+    },
+    {
+      "round": 114,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-114\\screenshot.png"
+      ],
+      "at_ms": 1795745801410
+    },
+    {
+      "round": 114,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18000 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-114\\self-test.json"
+      ],
+      "at_ms": 1795745804757,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 114,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795745804784,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 114,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795745804784
+    },
+    {
+      "round": 115,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795746519131
+    },
+    {
+      "round": 115,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-115\\screenshot.png"
+      ],
+      "at_ms": 1795746522377
+    },
+    {
+      "round": 115,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18000 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-115\\self-test.json"
+      ],
+      "at_ms": 1795746526020,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 115,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795746526045,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 115,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795746526045
+    },
+    {
+      "round": 116,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795747640324
+    },
+    {
+      "round": 116,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-116\\screenshot.png"
+      ],
+      "at_ms": 1795747643393
+    },
+    {
+      "round": 116,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18000 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-116\\self-test.json"
+      ],
+      "at_ms": 1795747646784,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 116,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795747646811,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 116,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795747646812
+    },
+    {
+      "round": 117,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795747879457
+    },
+    {
+      "round": 117,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-117\\screenshot.png"
+      ],
+      "at_ms": 1795747882968
+    },
+    {
+      "round": 117,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18000 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-117\\self-test.json"
+      ],
+      "at_ms": 1795747886593,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 117,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795747886631,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 117,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795747886631
+    },
+    {
+      "round": 118,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795783960945
+    },
+    {
+      "round": 118,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-118\\screenshot.png"
+      ],
+      "at_ms": 1795783963984
+    },
+    {
+      "round": 118,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18000 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-118\\self-test.json"
+      ],
+      "at_ms": 1795783967214,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 118,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795783967241,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 118,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795783967241
+    },
+    {
+      "round": 119,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795788569111
+    },
+    {
+      "round": 119,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1600×900).",
+      "artifacts": [
+        "checks\\round-119\\screenshot.png"
+      ],
+      "at_ms": 1795788570267
+    },
+    {
+      "round": 119,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18000 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-119\\self-test.json"
+      ],
+      "at_ms": 1795788572190,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 119,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795788572211,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 119,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795788572211
+    },
+    {
+      "round": 120,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795802860616
+    },
+    {
+      "round": 120,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1600×900).",
+      "artifacts": [
+        "checks\\round-0\\screenshot.png"
+      ],
+      "at_ms": 1795802861947
+    },
+    {
+      "round": 120,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18000 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-0\\self-test.json"
+      ],
+      "at_ms": 1795802863947,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 120,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795802863966,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 120,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795802863966
+    },
+    {
+      "round": 121,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795828172827
+    },
+    {
+      "round": 121,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-121\\screenshot.png"
+      ],
+      "at_ms": 1795828175878
+    },
+    {
+      "round": 121,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18000 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-121\\self-test.json"
+      ],
+      "at_ms": 1795828179151,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 121,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795828179171,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 121,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795828179171
+    },
+    {
+      "round": 122,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795829046253
+    },
+    {
+      "round": 122,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-122\\screenshot.png"
+      ],
+      "at_ms": 1795829049350
+    },
+    {
+      "round": 122,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18000 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-122\\self-test.json"
+      ],
+      "at_ms": 1795829052779,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 122,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795829052804,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 122,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795829052804
+    },
+    {
+      "round": 123,
+      "check": "build",
+      "passed": false,
+      "similarity": null,
+      "note": "Build failed: error: failed to remove file `C:\\Users\\sgv3d\\Documents\\Craft Anything\\speedtree-modeler\\app\\target\\debug\\TreeCraft.exe`\n  Access is denied. (os error 5)",
+      "artifacts": [],
+      "at_ms": 1795881384623
+    },
+    {
+      "round": 124,
+      "check": "build",
+      "passed": true,
+      "similarity": null,
+      "note": "Build succeeded.",
+      "artifacts": [],
+      "at_ms": 1795881405711
+    },
+    {
+      "round": 124,
+      "check": "app-screenshot",
+      "passed": true,
+      "similarity": null,
+      "note": "The program starts and draws (1599×900).",
+      "artifacts": [
+        "checks\\round-0\\screenshot.png"
+      ],
+      "at_ms": 1795881409120
+    },
+    {
+      "round": 124,
+      "check": "game-self-test",
+      "passed": true,
+      "similarity": null,
+      "note": "The self-test plays the core loop: move (camera orbited 55 degrees and zoomed in 15.1 units with scripted mouse drag and wheel), act (clicked Branch node (selected: true), dragged Frequency: branches 15 -> 51; Add > Leaf: nodes 4 -> 5; orthographic view: true; 1323 leaves, 18000 triangles generated), hud (properties panel with header: true, triangle/leaf statistics: true, tabs Generation/Materials/Meshes: true, material picker, preview, Settings/Meshes tabs and texture slots: true, material properties shown on click: true, mesh cutout editor: true, Meshes dialog from +/-: opened true, Add new + Duplicate + rename by double-click + move up + OK gave ['Leaf cutout', 'Twig', 'Mesh'], new mesh empty: true).",
+      "artifacts": [
+        "checks\\round-0\\self-test.json"
+      ],
+      "at_ms": 1795881412434,
+      "claims": [
+        {
+          "title": "In play, the player moves",
+          "passed": true
+        },
+        {
+          "title": "In play, the player's main action works",
+          "passed": true
+        },
+        {
+          "title": "In play, the on-screen information is drawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "round": 124,
+      "check": "mechanics",
+      "passed": true,
+      "similarity": null,
+      "note": "app/mechanics.json has 114 values (98 with a source, 16 estimated). The sheet is readable; its behavior is unverified. No runtime measurement was compared with these values. A source literal or a core-loop self-test alone cannot establish that the build uses them.",
+      "artifacts": [],
+      "at_ms": 1795881412463,
+      "unknowns": [
+        "Mechanics behavior has not been measured against app/mechanics.json."
+      ]
+    },
+    {
+      "round": 124,
+      "check": "credits",
+      "passed": true,
+      "similarity": null,
+      "note": "app/README.md says the build is for private use and app/CREDITS.md lists the original's files.",
+      "artifacts": [],
+      "at_ms": 1795881412463
     }
   ],
   "agent_session": "2b5bc499-023c-4b03-af39-666182b03b0f",
@@ -7472,7 +11573,7 @@
     "tool:native_window_capture",
     "tool:build_command_run"
   ],
-  "last_reply": "The destination already holds a copy of the project with a git repository, so I'm checking how up to date it is.The copy worked: robocopy's exit code 1 means files were copied, and 17 newer files went across. Now checking that the copy at the new location builds on its own.The TreeCraft folder on F: already had a copy of this project from yesterday, so I updated its app folder with today's code (including the new camera picture). It builds on its own there, and nothing in either folder was deleted. I couldn't move Craft Anything's own project records while this build is running, so Craft Anything still works from the old folder, and the records on F: are still yesterday's. To finish the move, wait until no build is running, copy the whole speedtree-modeler folder's contents into TreeCraft (replacing the older files), then open that folder as the project in Craft Anything.",
+  "last_reply": "Renamed. Building the debug version and running the check.The build was failing because the TreeCraft you have open is running from that same program file, so I renamed the running copy aside instead of closing it. Your open TreeCraft keeps working, the build and the check now pass, and nothing in the code needed changing. Still unconfirmed: whether TreeCraft's settings behave like the original's (nothing has been measured against it), and the exact formulas the original uses to bend branches (Gravity, Noise, Jink) and taper their thickness.",
   "asset_budget_usd": 5.0,
   "generate_assets": false,
   "questions": "ask",

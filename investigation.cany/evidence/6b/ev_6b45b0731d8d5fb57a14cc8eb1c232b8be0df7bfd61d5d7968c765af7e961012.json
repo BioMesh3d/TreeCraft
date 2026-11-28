@@ -1,0 +1,103 @@
+{
+  "id": "ev_6b45b0731d8d5fb57a14cc8eb1c232b8be0df7bfd61d5d7968c765af7e961012",
+  "subject": {
+    "kind": "pe",
+    "sha256": "2147974321b3577bb9c8c679c8b74475a8aa1ca3df68d11c8cf1dab26334ebce",
+    "name": "SpeedTree Modeler Games Indie.exe"
+  },
+  "operation": "native_functions_list",
+  "params": {
+    "limit": 5,
+    "offset": 0
+  },
+  "result": {
+    "functions": [
+      {
+        "address": "0x140001000",
+        "blocks": 7,
+        "found_by": "function_starts",
+        "instructions": 35,
+        "name": "sub_140001000",
+        "name_source": "generated",
+        "size": 154,
+        "thunk_of": null
+      },
+      {
+        "address": "0x1400010a0",
+        "blocks": 7,
+        "found_by": "function_starts",
+        "instructions": 32,
+        "name": "sub_1400010a0",
+        "name_source": "generated",
+        "size": 100,
+        "thunk_of": null
+      },
+      {
+        "address": "0x140001110",
+        "blocks": 2,
+        "found_by": "function_starts",
+        "instructions": 7,
+        "name": "sub_140001110",
+        "name_source": "generated",
+        "size": 20,
+        "thunk_of": null
+      },
+      {
+        "address": "0x140001124",
+        "blocks": 6,
+        "found_by": "function_starts",
+        "instructions": 26,
+        "name": "sub_140001124",
+        "name_source": "generated",
+        "size": 86,
+        "thunk_of": null
+      },
+      {
+        "address": "0x14000117a",
+        "blocks": 1,
+        "found_by": "function_starts",
+        "instructions": 3,
+        "name": "sub_14000117a",
+        "name_source": "generated",
+        "size": 4,
+        "thunk_of": null
+      }
+    ],
+    "total": 50000
+  },
+  "summary": "50000 functions (showing 5).",
+  "confidence": "derived",
+  "authority": "original-files",
+  "environment": {
+    "clean_room": false,
+    "engine": "builtin",
+    "engine_version": "0.6.1",
+    "host": "windows-x86_64"
+  },
+  "limitations": [
+    {
+      "code": "function_limit",
+      "message": "function discovery stopped after 50000 functions; the function list is incomplete and some code is not analysed"
+    },
+    {
+      "code": "indirect_jumps_unresolved",
+      "message": "1235 indirect jumps could not be resolved; code they reach may be missing"
+    },
+    {
+      "code": "stripped_binary",
+      "message": "no local symbols: most function names are generated (sub_…)"
+    },
+    {
+      "code": "static_analysis_only",
+      "message": "functions reached only through computed pointers or at run time may be missing; absence is not proof"
+    }
+  ],
+  "coverage": {
+    "status": "partial",
+    "examined": 5,
+    "total": 50000,
+    "next_offset": 5
+  },
+  "locations": [],
+  "links": []
+}

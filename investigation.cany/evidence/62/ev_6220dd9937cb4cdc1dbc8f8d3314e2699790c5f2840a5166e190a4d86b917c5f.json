@@ -1,0 +1,63 @@
+{
+  "id": "ev_6220dd9937cb4cdc1dbc8f8d3314e2699790c5f2840a5166e190a4d86b917c5f",
+  "subject": {
+    "kind": "pe",
+    "sha256": "2147974321b3577bb9c8c679c8b74475a8aa1ca3df68d11c8cf1dab26334ebce",
+    "name": "SpeedTree Modeler Games Indie.exe"
+  },
+  "operation": "native_functions_list",
+  "params": {
+    "limit": 1,
+    "offset": 11500
+  },
+  "result": {
+    "functions": [
+      {
+        "address": "0x140587238",
+        "blocks": 7,
+        "found_by": "function_starts",
+        "instructions": 41,
+        "name": "sub_140587238",
+        "name_source": "generated",
+        "size": 135,
+        "thunk_of": null
+      }
+    ],
+    "total": 50000
+  },
+  "summary": "50000 functions (showing 1).",
+  "confidence": "derived",
+  "authority": "original-files",
+  "environment": {
+    "clean_room": false,
+    "engine": "builtin",
+    "engine_version": "0.6.1",
+    "host": "windows-x86_64"
+  },
+  "limitations": [
+    {
+      "code": "function_limit",
+      "message": "function discovery stopped after 50000 functions; the function list is incomplete and some code is not analysed"
+    },
+    {
+      "code": "indirect_jumps_unresolved",
+      "message": "1235 indirect jumps could not be resolved; code they reach may be missing"
+    },
+    {
+      "code": "stripped_binary",
+      "message": "no local symbols: most function names are generated (sub_…)"
+    },
+    {
+      "code": "static_analysis_only",
+      "message": "functions reached only through computed pointers or at run time may be missing; absence is not proof"
+    }
+  ],
+  "coverage": {
+    "status": "partial",
+    "examined": 1,
+    "total": 50000,
+    "next_offset": 11501
+  },
+  "locations": [],
+  "links": []
+}

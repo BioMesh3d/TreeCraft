@@ -17,6 +17,65 @@ pub enum NodeIcon {
     Frond,
     Force,
     Collision,
+    /// A cap (picture 113): growth rings on orange.
+    Cap,
+    /// A decoration (knot, lump, gash, cavity...): a knot on ochre.
+    Decor,
+    /// A spine-only generator: a dotted line on black.
+    Spine,
+}
+
+/// Picture 113: the icon a generator shows, by what it makes. Branches and trunks share the
+/// fork; caps and decorations are told by the Add menu's mark (extra Node:Icon 1 cap, 2
+/// decoration), else by their names; spine-only generators show the dotted line.
+pub fn icon_for(n: &crate::model::Node) -> NodeIcon {
+    use crate::model::Kind;
+    if n.kind == Kind::Tree {
+        return NodeIcon::Tree;
+    }
+    if n.kind.makes_spines() && crate::gen::pex(&n.p, "Skin:Type", 0.0) as i32 == 3 {
+        return NodeIcon::Spine;
+    }
+    match n.p.extra.get("Node:Icon").map(|v| *v as i32) {
+        Some(1) => return NodeIcon::Cap,
+        Some(2) => return NodeIcon::Decor,
+        _ => {}
+    }
+    if let Some(code) = template_icon(&n.name) {
+        return if code == 1.0 { NodeIcon::Cap } else { NodeIcon::Decor };
+    }
+    match n.kind {
+        Kind::Leaf if crate::gen::pex(&n.p, "Leaves:Frond", 0.0) > 0.5 => NodeIcon::Frond,
+        Kind::Leaf => NodeIcon::Leaf,
+        _ => NodeIcon::Branch,
+    }
+}
+
+/// The mark for an Add menu entry's generators: 1 a cap, 2 a decoration (by its name, any
+/// _2 / copy endings left off).
+pub fn template_icon(name: &str) -> Option<f64> {
+    let l = name.trim().to_lowercase();
+    let base: String = l.split(|c: char| c == '_' || c == '(').next().unwrap_or(&l).trim().to_string();
+    let base = base.trim_end_matches(" copy").trim_end_matches(|c: char| c.is_ascii_digit()).trim().to_string();
+    if base == "cap" || base.starts_with("cap ") {
+        return Some(1.0);
+    }
+    if ["knot", "lump", "gash", "cavity", "peeling bark", "shell"].iter().any(|d| base == *d) {
+        return Some(2.0);
+    }
+    None
+}
+
+/// The disc colour for icons that have one of their own (the others take the Node Editor's
+/// header colour for their kind).
+pub fn icon_color(i: NodeIcon) -> Option<Color> {
+    match i {
+        NodeIcon::Cap => Some(Color::new(0.84, 0.55, 0.16, 1.0)),
+        NodeIcon::Decor => Some(Color::new(0.80, 0.63, 0.14, 1.0)),
+        NodeIcon::Frond => Some(Color::new(0.02, 0.45, 0.42, 1.0)),
+        NodeIcon::Spine => Some(Color::new(0.06, 0.06, 0.06, 1.0)),
+        _ => None,
+    }
 }
 
 thread_local! {
@@ -115,11 +174,15 @@ pub fn draw(icon: NodeIcon, cx: f32, cy: f32, rad: f32, bg: Color, alpha: f32) {
         NodeIcon::None => {}
         NodeIcon::Tree => tree(&pen),
         NodeIcon::Trunk => trunk(&pen),
-        NodeIcon::Branch => branch(&pen),
-        NodeIcon::Leaf => leaf(&pen),
+        // picture 113: branches and trunks share the fork
+        NodeIcon::Branch => fork(&pen),
+        NodeIcon::Leaf => leaf2(&pen),
         NodeIcon::Frond => frond(&pen),
         NodeIcon::Force => force(&pen),
         NodeIcon::Collision => collision(&pen),
+        NodeIcon::Cap => rings(&pen),
+        NodeIcon::Decor => knot(&pen),
+        NodeIcon::Spine => spine(&pen),
     }
 }
 
@@ -159,40 +222,6 @@ fn trunk(p: &Pen) {
     // bark grooves
     p.line((-0.06, -0.36), (-0.04, 0.4), 0.03, sh);
     p.line((0.07, -0.3), (0.05, 0.12), 0.03, sh);
-}
-
-/// A branch: a forked twig rising to the right, with side shoots ending in buds.
-fn branch(p: &Pen) {
-    let fg = p.fg;
-    p.taper((-0.62, -0.6), (0.56, 0.5), 0.22, 0.07, fg);
-    p.taper((-0.16, -0.17), (-0.5, 0.36), 0.11, 0.05, fg);
-    p.taper((0.16, 0.13), (0.6, -0.02), 0.1, 0.045, fg);
-    p.taper((-0.36, 0.13), (-0.2, 0.44), 0.06, 0.03, fg);
-    // buds: small blades at the tips
-    p.blade((0.56, 0.5), (0.72, 0.7), 0.17, fg);
-    p.blade((-0.5, 0.36), (-0.63, 0.58), 0.15, fg);
-    p.blade((0.6, -0.02), (0.8, 0.05), 0.14, fg);
-    p.blade((-0.2, 0.44), (-0.13, 0.64), 0.13, fg);
-}
-
-/// A leaf: a pointed blade on a short stalk with its midrib and veins.
-fn leaf(p: &Pen) {
-    let (fg, sh) = (p.fg, p.shade);
-    let (b, t) = ((-0.48, -0.48), (0.6, 0.6));
-    p.line((-0.72, -0.72), b, 0.06, fg);
-    p.blade(b, t, 0.62, fg);
-    // midrib and veins, curving toward the tip
-    p.line((-0.44, -0.44), (0.5, 0.5), 0.035, sh);
-    let d = vec2(t.0 - b.0, t.1 - b.1);
-    let n = vec2(-d.y, d.x).normalize_or_zero();
-    for u in [0.25f32, 0.42, 0.59, 0.75] {
-        let on = vec2(b.0, b.1) + d * u;
-        let reach = 0.22 * (PI * (u + 0.1)).sin();
-        for side in [1.0f32, -1.0] {
-            let end = vec2(b.0, b.1) + d * (u + 0.12) + n * reach * side;
-            p.line((on.x, on.y), (end.x, end.y), 0.025, sh);
-        }
-    }
 }
 
 /// A frond: an arching stem with paired leaflets shrinking toward its tip.
@@ -245,4 +274,63 @@ fn collision(p: &Pen) {
     draw_ellipse_lines(c.x, c.y, 0.58 * p.s, 0.2 * p.s, 0.0, (0.04 * p.s).max(1.0), sh);
     p.line((0.0, -0.58), (0.0, 0.58), 0.035, sh);
     p.circle(-0.2, 0.24, 0.1, Color::new(1.0, 1.0, 1.0, fg.a));
+}
+
+/// Picture 113: a branch or trunk - a bold stem splitting into three rounded prongs, with a
+/// little flare at its foot.
+fn fork(p: &Pen) {
+    let fg = p.fg;
+    p.taper((0.0, -0.66), (0.0, -0.06), 0.28, 0.2, fg);
+    p.taper((0.0, -0.66), (-0.22, -0.74), 0.12, 0.06, fg);
+    p.taper((0.0, -0.66), (0.22, -0.74), 0.12, 0.06, fg);
+    p.taper((-0.02, -0.12), (-0.46, 0.52), 0.17, 0.11, fg);
+    p.taper((0.0, -0.08), (0.04, 0.66), 0.16, 0.1, fg);
+    p.taper((0.02, -0.16), (0.48, 0.4), 0.16, 0.1, fg);
+    // a small twig off the right prong
+    p.taper((0.28, 0.16), (0.56, 0.12), 0.08, 0.05, fg);
+}
+
+/// A leaf: a broad pointed blade, tilted, on a short stalk, with its midrib cut in.
+fn leaf2(p: &Pen) {
+    let (fg, sh) = (p.fg, p.shade);
+    p.line((-0.66, -0.5), (-0.36, -0.28), 0.07, fg);
+    p.blade((-0.44, -0.34), (0.62, 0.46), 0.78, fg);
+    p.line((-0.38, -0.29), (0.46, 0.34), 0.05, sh);
+    for (a, b) in [((-0.14, -0.11), (0.0, 0.14)), ((0.08, 0.06), (0.24, 0.26)), ((-0.08, -0.06), (0.06, -0.24)), ((0.14, 0.1), (0.3, -0.06))] {
+        p.line(a, b, 0.03, sh);
+    }
+}
+
+/// A cap: growth rings, as on a cut branch end.
+fn rings(p: &Pen) {
+    let (fg, sh) = (p.fg, p.shade);
+    let c = p.p(0.0, 0.0);
+    p.circle(0.0, 0.0, 0.64, fg);
+    for (r, w) in [(0.5, 0.06), (0.36, 0.05), (0.22, 0.045)] {
+        draw_circle_lines(c.x, c.y, r * p.s, (w * p.s).max(1.0), sh);
+    }
+    p.circle(0.0, 0.0, 0.08, sh);
+    // a check in the wood
+    p.line((0.12, 0.08), (0.5, 0.36), 0.04, sh);
+}
+
+/// A decoration: a knot - an oval swelling with a dark hole and a core.
+fn knot(p: &Pen) {
+    let (fg, sh) = (p.fg, p.shade);
+    let c = p.p(0.0, 0.0);
+    draw_ellipse(c.x, c.y, 0.38 * p.s, 0.64 * p.s, 0.0, fg);
+    draw_ellipse(c.x, c.y + 0.04 * p.s, 0.2 * p.s, 0.38 * p.s, 0.0, sh);
+    draw_ellipse(c.x, c.y + 0.06 * p.s, 0.08 * p.s, 0.16 * p.s, 0.0, fg);
+}
+
+/// A spine-only generator: a dotted wave, its segments' joints.
+fn spine(p: &Pen) {
+    let fg = p.fg;
+    let n = 7;
+    for k in 0..n {
+        let t = k as f32 / (n - 1) as f32;
+        let x = -0.6 + 1.2 * t;
+        let y = (t * PI * 1.6).sin() * 0.32 - 0.1 + t * 0.2;
+        p.circle(x, y, 0.11, fg);
+    }
 }

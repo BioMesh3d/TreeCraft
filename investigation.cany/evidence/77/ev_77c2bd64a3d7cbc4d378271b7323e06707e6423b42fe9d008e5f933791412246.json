@@ -1,0 +1,188 @@
+{
+  "id": "ev_77c2bd64a3d7cbc4d378271b7323e06707e6423b42fe9d008e5f933791412246",
+  "subject": {
+    "kind": "pe",
+    "sha256": "2147974321b3577bb9c8c679c8b74475a8aa1ca3df68d11c8cf1dab26334ebce",
+    "name": "SpeedTree Modeler Games Indie.exe"
+  },
+  "operation": "native_strings_find",
+  "params": {
+    "case_sensitive": true,
+    "limit": 200,
+    "mode": "regex",
+    "offset": 0,
+    "pattern": "^(Phyllotaxy|Bifurcation|Flood|Parent|Proportional Steps|Absolute Steps|Skinny|Fat|Breaks only|Bottom|Split 1|Split 2|Any)$"
+  },
+  "result": {
+    "matches": [
+      {
+        "address": "0x141047cf0",
+        "references": [
+          {
+            "from": "0x140133738",
+            "function": "sub_140133100"
+          },
+          {
+            "from": "0x1401e7395",
+            "function": "sub_1401e6900"
+          },
+          {
+            "from": "0x14024bb98",
+            "function": "sub_14024b880"
+          },
+          {
+            "from": "0x140275660",
+            "function": "sub_140274ab0"
+          },
+          {
+            "from": "0x14028a37e",
+            "function": "sub_140289d00"
+          },
+          {
+            "from": "0x14038e7c2",
+            "function": "sub_14038e110"
+          },
+          {
+            "from": "0x14053f6ba",
+            "function": "sub_14053c190"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Parent"
+      },
+      {
+        "address": "0x14106241c",
+        "references": [
+          {
+            "from": "0x140248108",
+            "function": "sub_140247820"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Bottom"
+      },
+      {
+        "address": "0x141062428",
+        "references": [
+          {
+            "from": "0x1402480c3",
+            "function": "sub_140247820"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Breaks only"
+      },
+      {
+        "address": "0x141062438",
+        "references": [
+          {
+            "from": "0x140248039",
+            "function": "sub_140247820"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Skinny"
+      },
+      {
+        "address": "0x141062440",
+        "references": [
+          {
+            "from": "0x140247ff4",
+            "function": "sub_140247820"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Split 2"
+      },
+      {
+        "address": "0x141062448",
+        "references": [
+          {
+            "from": "0x140247faf",
+            "function": "sub_140247820"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Split 1"
+      },
+      {
+        "address": "0x14106294c",
+        "references": [
+          {
+            "from": "0x14024bb53",
+            "function": "sub_14024b880"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Flood"
+      },
+      {
+        "address": "0x141062958",
+        "references": [
+          {
+            "from": "0x14024bb0e",
+            "function": "sub_14024b880"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Bifurcation"
+      },
+      {
+        "address": "0x141062978",
+        "references": [
+          {
+            "from": "0x14024ba84",
+            "function": "sub_14024b880"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Phyllotaxy"
+      },
+      {
+        "address": "0x1413f839c",
+        "references": [
+          {
+            "from": "0x140cc7aa1",
+            "function": "sub_140cc7720"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Parent"
+      },
+      {
+        "address": "0x141409774",
+        "references": [
+          {
+            "from": "0x140d01666",
+            "function": "sub_140d01600"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Parent"
+      }
+    ],
+    "total": 11
+  },
+  "summary": "11 strings match \"^(Phyllotaxy|Bifurcation|Flood|Parent|Proportional Steps|Absolute Steps|Skinny|Fat|Breaks only|Bottom|Split 1|Split 2|Any)$\".",
+  "confidence": "observed",
+  "authority": "original-files",
+  "environment": {
+    "clean_room": false,
+    "engine": "builtin",
+    "engine_version": "0.6.1",
+    "host": "windows-x86_64"
+  },
+  "limitations": [
+    {
+      "code": "data_sections_only",
+      "message": "only strings stored in the file are searched (absence is not proof)"
+    }
+  ],
+  "coverage": {
+    "status": "complete",
+    "examined": 11,
+    "total": 11
+  },
+  "locations": [],
+  "links": []
+}

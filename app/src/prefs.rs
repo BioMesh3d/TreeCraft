@@ -37,10 +37,11 @@ pub const VIEWPORT_COLORS: [(&str, &str, [f32; 4]); 34] = [
     ("node_bg", "Background", [0.12, 0.12, 0.13, 1.0]),
     ("node_grid", "Grid", [1.0, 1.0, 1.0, 0.05]),
     ("node_body", "Node body", [0.19, 0.19, 0.2, 1.0]),
-    ("node_tree", "Header: Tree", [0.30, 0.34, 0.42, 1.0]),
-    ("node_trunk", "Header: Trunk", [0.42, 0.33, 0.26, 1.0]),
-    ("node_branch", "Header: Branches", [0.30, 0.38, 0.26, 1.0]),
-    ("node_leaf", "Header: Leaves", [0.22, 0.42, 0.33, 1.0]),
+    // picture 113: the icons' colours - the Tree blue, trunks and branches dark red, leaves sage
+    ("node_tree", "Header: Tree", [0.24, 0.44, 0.72, 1.0]),
+    ("node_trunk", "Header: Trunk", [0.55, 0.14, 0.10, 1.0]),
+    ("node_branch", "Header: Branches", [0.55, 0.14, 0.10, 1.0]),
+    ("node_leaf", "Header: Leaves", [0.58, 0.72, 0.50, 1.0]),
     ("node_scene", "Header: Forces & objects", [0.38, 0.30, 0.46, 1.0]),
     ("node_text", "Node text", [0.88, 0.88, 0.9, 1.0]),
     ("node_wire", "Wires", [0.18, 0.52, 0.96, 1.0]),
@@ -319,6 +320,11 @@ impl Prefs {
                 if let Some(c) = col4(v) {
                     // the old, faint WireShaded default gives way to the new one (picture 38)
                     if k == "wire_shaded" && c == [0.0, 0.0, 0.0, 0.45] {
+                        continue;
+                    }
+                    // the old node colours give way to picture 113's (only when never changed)
+                    let old = |o: [f32; 3]| (c[0] - o[0]).abs() < 0.005 && (c[1] - o[1]).abs() < 0.005 && (c[2] - o[2]).abs() < 0.005;
+                    if (k == "node_tree" && old([0.30, 0.34, 0.42])) || (k == "node_trunk" && old([0.42, 0.33, 0.26])) || (k == "node_branch" && old([0.30, 0.38, 0.26])) || (k == "node_leaf" && old([0.22, 0.42, 0.33])) {
                         continue;
                     }
                     // the old orange world-origin default gives way to the pale one (picture 56)

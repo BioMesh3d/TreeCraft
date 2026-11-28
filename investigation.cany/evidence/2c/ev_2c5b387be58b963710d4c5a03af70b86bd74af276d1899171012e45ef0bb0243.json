@@ -1,0 +1,505 @@
+{
+  "id": "ev_2c5b387be58b963710d4c5a03af70b86bd74af276d1899171012e45ef0bb0243",
+  "subject": {
+    "kind": "pe",
+    "sha256": "2147974321b3577bb9c8c679c8b74475a8aa1ca3df68d11c8cf1dab26334ebce",
+    "name": "SpeedTree Modeler Games Indie.exe"
+  },
+  "operation": "native_strings_find",
+  "params": {
+    "case_sensitive": true,
+    "limit": 200,
+    "mode": "regex",
+    "offset": 0,
+    "pattern": "Generation:(Bifurcation|Proportional Steps|Absolute Steps|Phyllotaxy|Steps|Proportional):"
+  },
+  "result": {
+    "matches": [
+      {
+        "address": "0x14105d270",
+        "references": [
+          {
+            "from": "0x140213dca",
+            "function": "sub_140213b30"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Generation:Absolute Steps:Align"
+      },
+      {
+        "address": "0x14105d290",
+        "references": [
+          {
+            "from": "0x140213d79",
+            "function": "sub_140213b30"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Generation:Absolute Steps:Align style"
+      },
+      {
+        "address": "0x14105d2b8",
+        "references": [
+          {
+            "from": "0x140213d31",
+            "function": "sub_140213b30"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Generation:Absolute Steps:Roll"
+      },
+      {
+        "address": "0x14105d2d8",
+        "references": [
+          {
+            "from": "0x140213ce9",
+            "function": "sub_140213b30"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Generation:Absolute Steps:Sweep"
+      },
+      {
+        "address": "0x14105d2f8",
+        "references": [
+          {
+            "from": "0x140213ca1",
+            "function": "sub_140213b30"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Generation:Absolute Steps:Jumble"
+      },
+      {
+        "address": "0x14105d320",
+        "references": [
+          {
+            "from": "0x140213c59",
+            "function": "sub_140213b30"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Generation:Absolute Steps:Per Step:Roll"
+      },
+      {
+        "address": "0x14105d348",
+        "references": [
+          {
+            "from": "0x140213c11",
+            "function": "sub_140213b30"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Generation:Absolute Steps:Per Step:Spread"
+      },
+      {
+        "address": "0x14105d378",
+        "references": [
+          {
+            "from": "0x140213bc9",
+            "function": "sub_140213b30"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Generation:Absolute Steps:Per Step:Number"
+      },
+      {
+        "address": "0x14105d3a8",
+        "references": [
+          {
+            "from": "0x140213b81",
+            "function": "sub_140213b30"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Generation:Absolute Steps:Steps"
+      },
+      {
+        "address": "0x14105d530",
+        "references": [
+          {
+            "from": "0x1402154d9",
+            "function": "sub_1402153b0"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Generation:Bifurcation:Align"
+      },
+      {
+        "address": "0x14105d550",
+        "references": [
+          {
+            "from": "0x140215491",
+            "function": "sub_1402153b0"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Generation:Bifurcation:Balance"
+      },
+      {
+        "address": "0x14105d570",
+        "references": [
+          {
+            "from": "0x140215449",
+            "function": "sub_1402153b0"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Generation:Bifurcation:Spacing"
+      },
+      {
+        "address": "0x14105d590",
+        "references": [
+          {
+            "from": "0x140215401",
+            "function": "sub_1402153b0"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Generation:Bifurcation:Threshold"
+      },
+      {
+        "address": "0x14105d7b0",
+        "references": [
+          {
+            "from": "0x1402186f5",
+            "function": "sub_140217e60"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Generation:Steps:Per step frequency"
+      },
+      {
+        "address": "0x14105d7f8",
+        "references": [
+          {
+            "from": "0x140218668",
+            "function": "sub_140217e60"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Generation:Steps:Roll"
+      },
+      {
+        "address": "0x14105d830",
+        "references": [
+          {
+            "from": "0x1402185db",
+            "function": "sub_140217e60"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Generation:Steps:Spread"
+      },
+      {
+        "address": "0x14105d868",
+        "references": [
+          {
+            "from": "0x14021854e",
+            "function": "sub_140217e60"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Generation:Steps:Number"
+      },
+      {
+        "address": "0x14105d8a8",
+        "references": [
+          {
+            "from": "0x1402184b8",
+            "function": "sub_140217e60"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Generation:Steps:Enabled"
+      },
+      {
+        "address": "0x14105e038",
+        "references": [
+          {
+            "from": "0x14021bd52",
+            "function": "sub_14021baf0"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Generation:Phyllotaxy:Nodes:Limit"
+      },
+      {
+        "address": "0x14105e060",
+        "references": [
+          {
+            "from": "0x14021bd0a",
+            "function": "sub_14021baf0"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Generation:Phyllotaxy:Nodes:Spiral"
+      },
+      {
+        "address": "0x14105e088",
+        "references": [
+          {
+            "from": "0x14021bcc2",
+            "function": "sub_14021baf0"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Generation:Phyllotaxy:Nodes:Spread"
+      },
+      {
+        "address": "0x14105e0b0",
+        "references": [
+          {
+            "from": "0x14021bc7a",
+            "function": "sub_14021baf0"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Generation:Phyllotaxy:Nodes:Internode length"
+      },
+      {
+        "address": "0x14105e0e0",
+        "references": [
+          {
+            "from": "0x14021bc29",
+            "function": "sub_14021baf0"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Generation:Phyllotaxy:Arrangement:Align"
+      },
+      {
+        "address": "0x14105e108",
+        "references": [
+          {
+            "from": "0x14021bbd8",
+            "function": "sub_14021baf0"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Generation:Phyllotaxy:Arrangement:Align style"
+      },
+      {
+        "address": "0x14105e138",
+        "references": [
+          {
+            "from": "0x14021bb90",
+            "function": "sub_14021baf0"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Generation:Phyllotaxy:Arrangement:Children per node"
+      },
+      {
+        "address": "0x14105e170",
+        "references": [
+          {
+            "from": "0x14021bb41",
+            "function": "sub_14021baf0"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Generation:Phyllotaxy:Arrangement:Style"
+      },
+      {
+        "address": "0x14105e380",
+        "references": [
+          {
+            "from": "0x14021d1fa",
+            "function": "sub_14021cff0"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Generation:Proportional:Align"
+      },
+      {
+        "address": "0x14105e3a0",
+        "references": [
+          {
+            "from": "0x14021d1a9",
+            "function": "sub_14021cff0"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Generation:Proportional:Align style"
+      },
+      {
+        "address": "0x14105e3c8",
+        "references": [
+          {
+            "from": "0x14021d161",
+            "function": "sub_14021cff0"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Generation:Proportional:Favor splits"
+      },
+      {
+        "address": "0x14105e3f0",
+        "references": [
+          {
+            "from": "0x14021d119",
+            "function": "sub_14021cff0"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Generation:Proportional:Roll"
+      },
+      {
+        "address": "0x14105e410",
+        "references": [
+          {
+            "from": "0x14021d0d1",
+            "function": "sub_14021cff0"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Generation:Proportional:Sweep"
+      },
+      {
+        "address": "0x14105e430",
+        "references": [
+          {
+            "from": "0x14021d089",
+            "function": "sub_14021cff0"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Generation:Proportional:Jumble"
+      },
+      {
+        "address": "0x14105e450",
+        "references": [
+          {
+            "from": "0x14021d041",
+            "function": "sub_14021cff0"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Generation:Proportional:Number"
+      },
+      {
+        "address": "0x14105e5e0",
+        "references": [
+          {
+            "from": "0x14021e86a",
+            "function": "sub_14021e5d0"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Generation:Proportional Steps:Align"
+      },
+      {
+        "address": "0x14105e608",
+        "references": [
+          {
+            "from": "0x14021e819",
+            "function": "sub_14021e5d0"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Generation:Proportional Steps:Align style"
+      },
+      {
+        "address": "0x14105e638",
+        "references": [
+          {
+            "from": "0x14021e7d1",
+            "function": "sub_14021e5d0"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Generation:Proportional Steps:Roll"
+      },
+      {
+        "address": "0x14105e660",
+        "references": [
+          {
+            "from": "0x14021e789",
+            "function": "sub_14021e5d0"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Generation:Proportional Steps:Sweep"
+      },
+      {
+        "address": "0x14105e688",
+        "references": [
+          {
+            "from": "0x14021e741",
+            "function": "sub_14021e5d0"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Generation:Proportional Steps:Jumble"
+      },
+      {
+        "address": "0x14105e6b0",
+        "references": [
+          {
+            "from": "0x14021e6f9",
+            "function": "sub_14021e5d0"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Generation:Proportional Steps:Per Step:Roll"
+      },
+      {
+        "address": "0x14105e6e0",
+        "references": [
+          {
+            "from": "0x14021e6b1",
+            "function": "sub_14021e5d0"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Generation:Proportional Steps:Per Step:Offset"
+      },
+      {
+        "address": "0x14105e710",
+        "references": [
+          {
+            "from": "0x14021e669",
+            "function": "sub_14021e5d0"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Generation:Proportional Steps:Per Step:Number"
+      },
+      {
+        "address": "0x14105e740",
+        "references": [
+          {
+            "from": "0x14021e621",
+            "function": "sub_14021e5d0"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Generation:Proportional Steps:Steps"
+      }
+    ],
+    "total": 42
+  },
+  "summary": "42 strings match \"Generation:(Bifurcation|Proportional Steps|Absolute Steps|Phyllotaxy|Steps|Proportional):\".",
+  "confidence": "observed",
+  "authority": "original-files",
+  "environment": {
+    "clean_room": false,
+    "engine": "builtin",
+    "engine_version": "0.6.1",
+    "host": "windows-x86_64"
+  },
+  "limitations": [
+    {
+      "code": "data_sections_only",
+      "message": "only strings stored in the file are searched (absence is not proof)"
+    }
+  ],
+  "coverage": {
+    "status": "complete",
+    "examined": 42,
+    "total": 42
+  },
+  "locations": [],
+  "links": []
+}

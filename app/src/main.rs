@@ -499,8 +499,10 @@ fn frame(app: &mut App, ui: &mut Ui, inp: Inp) -> bool {
     if std::env::var("TM_ICONS").as_deref() == Ok("1") {
         use nodeicons::NodeIcon as I;
         draw_rectangle(20.0, 120.0, 820.0, 150.0, Color::new(0.4, 0.4, 0.42, 1.0));
-        let cols = [app.prefs.color("node_tree"), app.prefs.color("node_trunk"), app.prefs.color("node_branch"), app.prefs.color("node_leaf"), app.prefs.color("node_leaf"), app.prefs.color("node_scene"), app.prefs.color("node_scene")];
-        for (k, ic) in [I::Tree, I::Trunk, I::Branch, I::Leaf, I::Frond, I::Force, I::Collision].iter().enumerate() {
+        // picture 113: the generators' icons on their colours
+        let icons = [I::Tree, I::Branch, I::Leaf, I::Frond, I::Cap, I::Decor, I::Spine];
+        let cols: Vec<Color> = icons.iter().map(|ic| nodeicons::icon_color(*ic).unwrap_or(match ic { I::Tree => app.prefs.color("node_tree"), I::Leaf => app.prefs.color("node_leaf"), _ => app.prefs.color("node_branch") })).collect();
+        for (k, ic) in icons.iter().enumerate() {
             let (cx, cy) = (80.0 + k as f32 * 112.0, 195.0);
             draw_circle(cx, cy, 50.0, Color::new(0.04, 0.04, 0.05, 1.0));
             draw_circle(cx, cy, 40.0, cols[k]);

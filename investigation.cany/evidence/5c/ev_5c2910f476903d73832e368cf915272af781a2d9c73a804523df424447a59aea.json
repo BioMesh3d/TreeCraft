@@ -1,0 +1,95 @@
+{
+  "id": "ev_5c2910f476903d73832e368cf915272af781a2d9c73a804523df424447a59aea",
+  "subject": {
+    "kind": "pe",
+    "sha256": "2147974321b3577bb9c8c679c8b74475a8aa1ca3df68d11c8cf1dab26334ebce",
+    "name": "SpeedTree Modeler Games Indie.exe"
+  },
+  "operation": "native_strings_find",
+  "params": {
+    "case_sensitive": true,
+    "limit": 200,
+    "mode": "regex",
+    "offset": 0,
+    "pattern": "^Generation:(Absolute:Number|Interval:Frequency|Frequency|Phyllotaxy:Nodes:Limit)$"
+  },
+  "result": {
+    "matches": [
+      {
+        "address": "0x14105d118",
+        "references": [
+          {
+            "from": "0x1402127f1",
+            "function": "sub_1402127a0"
+          },
+          {
+            "from": "0x14034694c",
+            "function": "sub_1403467e0"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Generation:Absolute:Number"
+      },
+      {
+        "address": "0x14105da70",
+        "references": [
+          {
+            "from": "0x140218004",
+            "function": "sub_140217e60"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Generation:Frequency"
+      },
+      {
+        "address": "0x14105ddc8",
+        "references": [
+          {
+            "from": "0x140219115",
+            "function": "sub_1402190d0"
+          },
+          {
+            "from": "0x140346a9a",
+            "function": "sub_1403467e0"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Generation:Interval:Frequency"
+      },
+      {
+        "address": "0x14105e038",
+        "references": [
+          {
+            "from": "0x14021bd52",
+            "function": "sub_14021baf0"
+          }
+        ],
+        "section": ".rdata",
+        "text": "Generation:Phyllotaxy:Nodes:Limit"
+      }
+    ],
+    "total": 4
+  },
+  "summary": "4 strings match \"^Generation:(Absolute:Number|Interval:Frequency|Frequency|Phyllotaxy:Nodes:Limit)$\".",
+  "confidence": "observed",
+  "authority": "original-files",
+  "environment": {
+    "clean_room": false,
+    "engine": "builtin",
+    "engine_version": "0.6.1",
+    "host": "windows-x86_64"
+  },
+  "limitations": [
+    {
+      "code": "data_sections_only",
+      "message": "only strings stored in the file are searched (absence is not proof)"
+    }
+  ],
+  "coverage": {
+    "status": "complete",
+    "examined": 4,
+    "total": 4
+  },
+  "locations": [],
+  "links": []
+}

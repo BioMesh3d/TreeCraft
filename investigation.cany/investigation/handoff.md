@@ -1,3 +1,11 @@
 # Handoff
 
-Pictures 37-52 done. Move request: F:\PROJECTS\ARTCRAFT\GitHub\TreeCraft already held a copy of the whole project from 2026-11-18 (with .git, app, craft.json and the other records). I brought its app/ up to date with robocopy, copying only newer files (17), skipping target and tmp_crops and deleting nothing, and copied handoff.md. The copy there builds on its own (cargo build --release with --manifest-path; TreeCraft.exe made). Craft Anything's own records (craft.json, feed.json, investigation, checks, conversation) were NOT moved: Auto mode refuses touching them. Those at F: are still yesterday's, and this project keeps running from C:\Users\sgv3d\Documents\Craft Anything\speedtree-modeler. To finish the move, the person moves or copies the whole folder while no build is running, then opens F:\...\TreeCraft as the project in Craft Anything.
+Pictures 85-112 done; the manual link is https://mangoesart.github.io/TreeCraft/ (2026-11-28).
+
+Check 123 (locked file):
+- target\debug\TreeCraft.exe was running (the person's open TreeCraft, pid 30552), so cargo couldn't replace it.
+- Fixed without closing it: the running file was renamed to TreeCraft.running-20261128-105638.exe (Windows allows renaming a running exe). After that, cargo build and rebuild_check both passed.
+- If it happens again, do the same: rename the running exe in target\debug, then rebuild. Don't kill the person's process.
+- No code change was needed; 39 tests pass.
+
+Still unverified: mechanics behavior against the original (needs measurement); the spine-walk formulas and radius taper (unk_cb364103d504cff6).

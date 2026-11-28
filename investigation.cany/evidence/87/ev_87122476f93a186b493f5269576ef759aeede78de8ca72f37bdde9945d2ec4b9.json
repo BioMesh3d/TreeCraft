@@ -1,0 +1,114 @@
+{
+  "id": "ev_87122476f93a186b493f5269576ef759aeede78de8ca72f37bdde9945d2ec4b9",
+  "subject": {
+    "kind": "pe",
+    "sha256": "2147974321b3577bb9c8c679c8b74475a8aa1ca3df68d11c8cf1dab26334ebce",
+    "name": "SpeedTree Modeler Games Indie.exe"
+  },
+  "operation": "native_function_show",
+  "params": {
+    "function": "0x1402127a0"
+  },
+  "result": {
+    "basic_blocks": 15,
+    "body_ranges": [
+      [
+        "0x1402127a0",
+        "0x14021281a"
+      ],
+      [
+        "0x14021281a",
+        "0x140212823"
+      ],
+      [
+        "0x140212823",
+        "0x140212862"
+      ],
+      [
+        "0x140212862",
+        "0x14021286b"
+      ],
+      [
+        "0x14021286b",
+        "0x1402128aa"
+      ],
+      [
+        "0x1402128aa",
+        "0x1402128b3"
+      ],
+      [
+        "0x1402128b3",
+        "0x1402128f2"
+      ],
+      [
+        "0x1402128f2",
+        "0x1402128fb"
+      ],
+      [
+        "0x1402128fb",
+        "0x14021293a"
+      ],
+      [
+        "0x14021293a",
+        "0x140212943"
+      ],
+      [
+        "0x140212943",
+        "0x14021298b"
+      ],
+      [
+        "0x14021298b",
+        "0x140212994"
+      ],
+      [
+        "0x140212994",
+        "0x1402129dc"
+      ],
+      [
+        "0x1402129dc",
+        "0x1402129e8"
+      ],
+      [
+        "0x1402129e8",
+        "0x140212a09"
+      ]
+    ],
+    "callers": 0,
+    "calls_out": 22,
+    "default_name": "sub_1402127a0",
+    "discovered_by": "function_starts",
+    "end": "0x140212a09",
+    "entry": "0x1402127a0",
+    "instructions": 142,
+    "jump_tables": [],
+    "name": "sub_1402127a0",
+    "name_source": "generated",
+    "returns": true,
+    "signature": "int64_t sub_1402127a0(int64_t rcx)",
+    "size": 617,
+    "tail_calls": 0,
+    "thunk_of": null,
+    "truncated": false,
+    "unresolved_indirect_jumps": 0
+  },
+  "summary": "sub_1402127a0 at 0x1402127a0: 617 bytes in 15 blocks.",
+  "confidence": "derived",
+  "authority": "original-files",
+  "environment": {
+    "clean_room": false,
+    "engine": "builtin",
+    "engine_version": "0.6.1",
+    "host": "windows-x86_64"
+  },
+  "limitations": [],
+  "coverage": {
+    "status": "unknown"
+  },
+  "locations": [
+    {
+      "kind": "address",
+      "value": "0x1402127a0"
+    }
+  ],
+  "links": []
+}

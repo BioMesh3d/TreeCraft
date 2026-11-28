@@ -1,0 +1,399 @@
+{
+  "id": "ev_d8c679a0452e04f47d7d479a4b8b1819d2ce620d4ec0bcda16c489da4f6871b3",
+  "subject": {
+    "kind": "pe",
+    "sha256": "2147974321b3577bb9c8c679c8b74475a8aa1ca3df68d11c8cf1dab26334ebce",
+    "name": "SpeedTree Modeler Games Indie.exe"
+  },
+  "operation": "native_api_show",
+  "params": {
+    "function": "0x14047c240"
+  },
+  "result": {
+    "api_calls_by_category": {
+      "memory": [
+        {
+          "library": "MSVCR100.dll",
+          "name": "memmove",
+          "site": "0x14047d8a8"
+        },
+        {
+          "library": "MSVCR100.dll",
+          "name": "memmove",
+          "site": "0x14047cf1a"
+        }
+      ],
+      "other": [
+        {
+          "library": "MSVCP100.dll",
+          "name": "?_Xlength_error@std@@YAXPEBD@Z",
+          "site": "0x14047ca0f"
+        },
+        {
+          "library": "MSVCP100.dll",
+          "name": "?_Orphan_all@_Container_base0@std@@QEAAXXZ",
+          "site": "0x14047dacf"
+        },
+        {
+          "library": "MSVCP100.dll",
+          "name": "?_Orphan_all@_Container_base0@std@@QEAAXXZ",
+          "site": "0x14047daf9"
+        },
+        {
+          "library": "MSVCP100.dll",
+          "name": "?_Orphan_all@_Container_base0@std@@QEAAXXZ",
+          "site": "0x14047db1f"
+        },
+        {
+          "library": "MSVCP100.dll",
+          "name": "?_Orphan_all@_Container_base0@std@@QEAAXXZ",
+          "site": "0x14047db47"
+        },
+        {
+          "library": "MSVCP100.dll",
+          "name": "?_Xlength_error@std@@YAXPEBD@Z",
+          "site": "0x14047d65e"
+        },
+        {
+          "library": "MSVCP100.dll",
+          "name": "?_Xlength_error@std@@YAXPEBD@Z",
+          "site": "0x14047d66c"
+        },
+        {
+          "library": "MSVCP100.dll",
+          "name": "?_Xlength_error@std@@YAXPEBD@Z",
+          "site": "0x14047d642"
+        },
+        {
+          "library": "MSVCP100.dll",
+          "name": "?_Xlength_error@std@@YAXPEBD@Z",
+          "site": "0x14047d650"
+        },
+        {
+          "library": "MSVCP100.dll",
+          "name": "?_Xlength_error@std@@YAXPEBD@Z",
+          "site": "0x14047d310"
+        },
+        {
+          "library": "MSVCP100.dll",
+          "name": "?_Xlength_error@std@@YAXPEBD@Z",
+          "site": "0x14047d31e"
+        },
+        {
+          "library": "MSVCP100.dll",
+          "name": "?_Xlength_error@std@@YAXPEBD@Z",
+          "site": "0x14047d2f4"
+        },
+        {
+          "library": "MSVCP100.dll",
+          "name": "?_Xlength_error@std@@YAXPEBD@Z",
+          "site": "0x14047d302"
+        },
+        {
+          "library": "MSVCP100.dll",
+          "name": "?_Xlength_error@std@@YAXPEBD@Z",
+          "site": "0x14047ce7f"
+        },
+        {
+          "library": "MSVCP100.dll",
+          "name": "?_Xlength_error@std@@YAXPEBD@Z",
+          "site": "0x14047ce8d"
+        },
+        {
+          "library": "MSVCP100.dll",
+          "name": "?_Xlength_error@std@@YAXPEBD@Z",
+          "site": "0x14047cae9"
+        },
+        {
+          "library": "MSVCP100.dll",
+          "name": "?_Xlength_error@std@@YAXPEBD@Z",
+          "site": "0x14047c924"
+        },
+        {
+          "library": "MSVCP100.dll",
+          "name": "?_Xlength_error@std@@YAXPEBD@Z",
+          "site": "0x14047c932"
+        }
+      ]
+    },
+    "entry": "0x14047c240",
+    "function": "sub_14047c240",
+    "internal_calls": [
+      {
+        "name": "sub_140ec75c6",
+        "site": "0x14047c38f",
+        "target": "0x140ec75c6"
+      },
+      {
+        "name": "sub_140ec75c6",
+        "site": "0x14047c510",
+        "target": "0x140ec75c6"
+      },
+      {
+        "name": "sub_140346c80",
+        "site": "0x14047c5a6",
+        "target": "0x140346c80"
+      },
+      {
+        "name": "sub_140348000",
+        "site": "0x14047c624",
+        "target": "0x140348000"
+      },
+      {
+        "name": "sub_140ec75c0",
+        "site": "0x14047c65b",
+        "target": "0x140ec75c0"
+      },
+      {
+        "name": "sub_140ec75b4",
+        "site": "0x14047c666",
+        "target": "0x140ec75b4"
+      },
+      {
+        "name": "sub_140346c80",
+        "site": "0x14047c7dd",
+        "target": "0x140346c80"
+      },
+      {
+        "name": "sub_140346c80",
+        "site": "0x14047ca65",
+        "target": "0x140346c80"
+      },
+      {
+        "name": "sub_140ec75c0",
+        "site": "0x14047cbb8",
+        "target": "0x140ec75c0"
+      },
+      {
+        "name": "sub_140ec75b4",
+        "site": "0x14047cbc3",
+        "target": "0x140ec75b4"
+      },
+      {
+        "name": "sub_140346c80",
+        "site": "0x14047cd38",
+        "target": "0x140346c80"
+      },
+      {
+        "name": "sub_14047a830",
+        "site": "0x14047ceaf",
+        "target": "0x14047a830"
+      },
+      {
+        "name": "sub_14010b8a0",
+        "site": "0x14047ceff",
+        "target": "0x14010b8a0"
+      },
+      {
+        "name": "sub_140354770",
+        "site": "0x14047cf49",
+        "target": "0x140354770"
+      },
+      {
+        "name": "sub_140646820",
+        "site": "0x14047cfb9",
+        "target": "0x140646820"
+      },
+      {
+        "name": "sub_1404b1a50",
+        "site": "0x14047cfcf",
+        "target": "0x1404b1a50"
+      },
+      {
+        "name": "sub_140354770",
+        "site": "0x14047d09c",
+        "target": "0x140354770"
+      },
+      {
+        "name": "sub_140354770",
+        "site": "0x14047d217",
+        "target": "0x140354770"
+      },
+      {
+        "name": "sub_140354770",
+        "site": "0x14047d3e8",
+        "target": "0x140354770"
+      },
+      {
+        "name": "sub_140354770",
+        "site": "0x14047d553",
+        "target": "0x140354770"
+      },
+      {
+        "name": "sub_14047ae20",
+        "site": "0x14047d6d3",
+        "target": "0x14047ae20"
+      },
+      {
+        "name": "sub_140479d20",
+        "site": "0x14047d707",
+        "target": "0x140479d20"
+      },
+      {
+        "name": "sub_140479d20",
+        "site": "0x14047d720",
+        "target": "0x140479d20"
+      },
+      {
+        "name": "sub_140479d20",
+        "site": "0x14047d737",
+        "target": "0x140479d20"
+      },
+      {
+        "name": "sub_140479d20",
+        "site": "0x14047d74e",
+        "target": "0x140479d20"
+      },
+      {
+        "name": "sub_140479e70",
+        "site": "0x14047d756",
+        "target": "0x140479e70"
+      },
+      {
+        "name": "sub_14003a870",
+        "site": "0x14047d825",
+        "target": "0x14003a870"
+      },
+      {
+        "name": "sub_140ec75a8",
+        "site": "0x14047d910",
+        "target": "0x140ec75a8"
+      },
+      {
+        "name": "sub_140646820",
+        "site": "0x14047d96f",
+        "target": "0x140646820"
+      },
+      {
+        "name": "sub_1404b1a50",
+        "site": "0x14047d985",
+        "target": "0x1404b1a50"
+      },
+      {
+        "name": "sub_14003a980",
+        "site": "0x14047d9d2",
+        "target": "0x14003a980"
+      },
+      {
+        "name": "sub_140646820",
+        "site": "0x14047da2d",
+        "target": "0x140646820"
+      },
+      {
+        "name": "sub_1404b1a50",
+        "site": "0x14047da43",
+        "target": "0x1404b1a50"
+      },
+      {
+        "name": "sub_14047abe0",
+        "site": "0x14047da6e",
+        "target": "0x14047abe0"
+      },
+      {
+        "name": "sub_140479d20",
+        "site": "0x14047da94",
+        "target": "0x140479d20"
+      },
+      {
+        "name": "sub_140479e70",
+        "site": "0x14047da9c",
+        "target": "0x140479e70"
+      },
+      {
+        "name": "sub_140ec75a8",
+        "site": "0x14047daad",
+        "target": "0x140ec75a8"
+      },
+      {
+        "name": "sub_140ec75a8",
+        "site": "0x14047dada",
+        "target": "0x140ec75a8"
+      },
+      {
+        "name": "sub_140ec75a8",
+        "site": "0x14047db03",
+        "target": "0x140ec75a8"
+      },
+      {
+        "name": "sub_140ec75a8",
+        "site": "0x14047db29",
+        "target": "0x140ec75a8"
+      },
+      {
+        "name": "sub_140ec75a8",
+        "site": "0x14047db52",
+        "target": "0x140ec75a8"
+      },
+      {
+        "name": "sub_140ec7740",
+        "site": "0x14047db63",
+        "target": "0x140ec7740"
+      },
+      {
+        "name": "sub_140354770",
+        "site": "0x14047d5f0",
+        "target": "0x140354770"
+      },
+      {
+        "name": "sub_140354770",
+        "site": "0x14047d485",
+        "target": "0x140354770"
+      },
+      {
+        "name": "sub_140354770",
+        "site": "0x14047d29f",
+        "target": "0x140354770"
+      },
+      {
+        "name": "sub_140354770",
+        "site": "0x14047d13e",
+        "target": "0x140354770"
+      },
+      {
+        "name": "sub_140346c80",
+        "site": "0x14047ce1d",
+        "target": "0x140346c80"
+      },
+      {
+        "name": "sub_140346c80",
+        "site": "0x14047cb3f",
+        "target": "0x140346c80"
+      },
+      {
+        "name": "sub_140346c80",
+        "site": "0x14047c8c2",
+        "target": "0x140346c80"
+      },
+      {
+        "name": "sub_140ec75c6",
+        "site": "0x14047c47b",
+        "target": "0x140ec75c6"
+      }
+    ],
+    "jump_tables": [],
+    "unresolved_indirect_calls": [],
+    "unresolved_indirect_jumps": 0
+  },
+  "summary": "sub_14047c240 makes 20 calls into system or library APIs, 50 internal calls and 0 unresolved indirect calls.",
+  "confidence": "derived",
+  "authority": "original-files",
+  "environment": {
+    "clean_room": false,
+    "engine": "builtin",
+    "engine_version": "0.6.1",
+    "host": "windows-x86_64"
+  },
+  "limitations": [],
+  "coverage": {
+    "status": "complete",
+    "examined": 1,
+    "total": 1
+  },
+  "locations": [
+    {
+      "kind": "address",
+      "value": "0x14047c240"
+    }
+  ],
+  "links": []
+}
