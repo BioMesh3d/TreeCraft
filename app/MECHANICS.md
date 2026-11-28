@@ -813,3 +813,228 @@ Estimated from the property names; the original's placement code for these modes
   - Delete removes a picked group; its nodes stay.
 - Re-directors: right-click a wire > Re-Director puts a small square on it where you clicked, and the wire then runs parent -> square -> child. Drag the square to reshape the wire. Right-click it > Remove re-director (or pick it and press Delete) to remove it. The count circle sits between the square and the child.
 - Tree files keep [group] sections (name, comment, color, rect) and a [graph] section of reroute=child,x,y lines. New tree clears both.
+
+## Edit Cutout: new look, mesh list, export (picture 95)
+- Title bar: a dark band with a leaf mark, "Edit Cutout" in white and the mesh's name in blue, over an accent line.
+- The control sets are rounded cards with small upper-case names and an accent mark.
+- Tools are rounded icon buttons, lit in the accent colour while on: + add, x remove, four arrows move, a turning arc rotate, a box scale, a brush paint, and a turning-back arrow for each reset. Radio dots are in the accent colour.
+- The left column, Meshes: every mesh with its point count; the one being edited is lit. Clicking another keeps the changes to this one (as Confirm does) and opens that one. "New mesh" adds an empty embedded mesh named Mesh / Mesh 2 ..., using the current reference material, and opens it.
+- The left column, Export: pick FBX, OBJ or XML, then "Export mesh..." writes the level being edited.
+  - Its origin is the pivot set in the editor, growth along +Y, face toward +Z; 1 unit = the picture's width.
+  - Its reference material comes along, with the texture copied beside the file.
+  - The format is remembered for the session.
+
+## Edit Cutout fixes (picture 96)
+- A click on an outline edge, or within 9 screen pixels of one, inside or outside the shape, adds a point on that edge where the click lands. The point takes the colour between the edge's two points. Before, a click just inside became an inner vertex.
+- The mouse wheel zooms the canvas (x1.15 per notch, 0.2..12) about the mouse: the spot under it stays put. Middle-drag still pans.
+- The divider between Meshes and Export drags up and down: Export is 110 px to (column height - 120), 128 by default, remembered for the session.
+- The mesh list shows the canvas's point count for the open mesh, the fullest level's for the others, or "mesh" for loaded geometry.
+- Test: click_on_an_edge_finds_it.
+
+## Scribed fix, mesh preview looks, cutout window, auto cutout (picture 97)
+- Scribed view: the edge strips stopped after 60000 triangles, so leaves past that showed plain white. The cap is now 1.5 million triangles.
+- Meshes tab preview:
+  - Scribed / WireShaded / Wireframe ball buttons like the viewport's. A second click goes back to the plain texture, which is the default.
+  - The texture is drawn unlit, with no bumps or normal map, and rendered at the preview's own pixel size, so it's sharp.
+  - Wires are camera-facing strips about 2 px wide: dark for Scribed, light for WireShaded and Wireframe.
+  - Alignment draws a dark grey leaf outline in X/Y growing up +Y, with its midrib and an arrow along +Z for the way the face points.
+- Edit Cutout window:
+  - A 30 px dark title bar under an accent line, a blue-grey tool area, a deep shadow and a 2 px accent frame, so it stands apart from the app behind it.
+  - Pivot card 176 px wide, Options 360.
+  - The pivot's orange angle knob sits 110 px from the pivot (was 60); anchors' knobs 60 (was 40).
+- Auto cutout (TreeCraft's own), in the editor's left column between Meshes and Export:
+  - Alpha 0.3, Join gap 0.02, Min size 0.01, Points 12, Margin 0.01 (remembered for the session).
+  - The material's alpha is sampled on a 160-step grid. Parts closer than Join gap become one piece; pieces under Min size (share of the area) are skipped.
+  - Each piece's outline is its convex hull, grown by Margin and cut to Points; Medium keeps 65% of the points, Low 40%. Its pivot is the outline's lowest point.
+  - One new embedded mesh per piece, largest first, named <material>_cut_01, _02 ... It joins the list and the Meshes tab, and the editor opens the first.
+- Test: auto_cutout_finds_each_piece.
+
+## Mesh preview backdrop and wires (picture 98)
+- The Meshes tab preview stands on a sky-blue backdrop (the viewport's sky colours, top to horizon), with no checkerboard and no ground.
+- The wires are thinner, measured in pixels of the preview's own picture: Scribed 1.6 px, dark; WireShaded and Wireframe 1.3 px in a soft light grey (0.80, 0.82, 0.86) rather than pure white.
+- Test hook: TM_MESHVIEW=<0..3>.
+
+## Edit Cutout: delete, resizable column, re-generate (picture 99)
+- Each mesh row in the editor's list has a small delete button, on the row under the mouse and on the open one. It asks first ("This cannot be undone").
+  - Leaf generators using that mesh lose it; later meshes move up one, as in the Meshes tab.
+  - Deleting the open mesh opens its neighbour, or closes the window when none is left.
+- The left column's right edge drags: 170 px to 40% of the window, 220 by default.
+- Two dividers drag up and down: Meshes | Auto cutout, and Auto cutout | Export. Auto cutout is at least 214 px tall and Export at least 110.
+- Re-generate (in Auto cutout, beside the Auto cutout button) makes the open mesh's cutout again as the next variant number; no new mesh is made.
+  - Variant shows the number and can be typed to go back to any earlier one: each number always gives the same cutout of the same piece.
+  - Variant 0 is the first result. Other numbers weight each hull point's usefulness by a random 0.35..1.65 and the margin by 0.6..1.4, all from the number.
+  - The piece is the alpha piece holding the outline's middle (or the nearest). With no picture, it's the outline's own hull. The pivot moves to the new lowest point.
+- Test: regenerate_variants_repeat.
+
+## Edit Cutout: size, rename, skip straight parts, card widths (picture 100)
+- The window opens centred at about 70% of the app's room (at least 820 x 560). Double-clicking the title switches between that and the whole app.
+- Double-click a mesh name in the editor's list to rename it. The text starts picked, so the first key replaces it; Enter or a click elsewhere keeps it, Escape cancels. A taken name gets " 2".
+- Auto cutout > Skip straight parts (on by default) leaves out parts that aren't organic before finding pieces:
+  - solid straight strips: runs of 3+ columns or rows that are opaque over 92% of their length, like bark packed beside the leaves;
+  - afterwards, any piece filling more than 90% of its bounding box and covering more than 2% of the picture (a solid rectangle).
+  A branch that touched a bark strip comes out as its own piece. Re-generate uses the same setting.
+- The borders Material | Pivot and Pivot | Options drag left and right: Pivot 150 px and up (176 by default), Options 220 and up (360). Material takes what's left, at least 160.
+- Second monitor: the editor is drawn inside the TreeCraft window (one window), so it can't leave it. Stretching or moving the TreeCraft window across both monitors gives it the room.
+- Test: auto_cutout_skips_a_bark_strip.
+
+## Auto cutout keeps separate parts apart (picture 101)
+- Join gap now defaults to 0. Parts the opacity map keeps apart, with black between them, become separate cutouts: a loose branch no longer joins the foliage's cutout. A gap above 0 still joins parts on purpose.
+- With Skip straight parts on, a point that the margin pushes into a skipped strip (like the bark) goes back out to the strip's nearer side, and the pivot follows as the new lowest point. This applies to Auto cutout and Re-generate.
+- Test: auto_cutout_skips_a_bark_strip (also checks the strip area and the push-back).
+
+## Fine edges, concave cutouts, rename fix (picture 102)
+- Auto cutout reads every pixel: a grid cell (160 x 160 over the picture) counts when any pixel in it is more opaque than Alpha. Needle tips thinner than a cell are kept; before, only each cell's middle was sampled. On a picture smaller than the grid, each pixel marks every cell it covers.
+- Concavity (0..1, default 0.6) in Auto cutout: 0 gives the convex outline as before. Above 0:
+  - the piece is closed by a disc of (1 - Concavity) x 12 cells, so gaps narrower than that are bridged and wider ones stay open; holes are filled;
+  - its outer edge is traced, then cut down to Points (default now 16), dropping the corner whose triangle is smallest (weighted by chance for a Variant above 0);
+  - it's pushed outward along each corner's bisector (mitred, at most 3x) by how far the cut went inside plus Margin, so every tip stays inside.
+  - If it would cross itself, half the concavity is tried, up to three times, then the convex outline.
+  - Re-generate uses the same, for the piece holding the outline's middle.
+- Mesh list rename: double-clicking a name now opens its text box. In the frame it started, the box wasn't placed yet and the "scrolled out of sight" check cancelled it at once.
+- Test: fine_edges_and_concave_outlines (a 1-pixel line is found; a V's outline is under 80% of its hull's area and holds over 99% of its cells).
+
+## Edit Cutout: black behind the colour, tighter concave outlines, pivot in the middle (picture 103)
+- With Show color, the canvas stands on black instead of the checkerboard, so the texture reads clearly. Show opacity keeps the checkerboard.
+- Concave outlines follow the alpha more closely:
+  - the closing disc is (1 - Concavity) x 7 cells (was 12);
+  - each corner is pushed out by how far the outline points beside its two edges went inside (plus Margin), instead of the whole outline by the single worst one.
+- A new cutout's pivot starts in the middle of the cutout (the centre of its outline's bounding box) rather than at its lowest point. This applies to Auto cutout, Re-generate and the skip-straight push-back; New mesh starts at (0.5, 0.5), the middle of the view.
+- (picture 104) Every cutout's triangles are now flipped toward Delaunay right after the outline is triangulated, outline edges kept: an inside edge that ran right past a vertex is swapped for the other diagonal. No thin slivers distort the surface (before, only meshes with inner points were flipped). Test: cutout_triangles_have_no_slivers (an 18-point oval's thinnest corner stays above 6 degrees).
+- (picture 105) Every Show menu item works (hot keys 1-5 and 9 too):
+  - Leaves hides the leaf generators that aren't fronds; Fronds hides the frond ones (Leaves > Frond). Hidden ones still grow, out of sight.
+  - Zones draws each Shape Control envelope as a teal wire sphere, on every branch it limits the children of. It's for a generator whose Shape Control > Size > Absolute is above 0, sized as gen.rs uses it.
+  - Targets draws every Magnet force's target as rings and a cross.
+  - Proxies draws every leaf's collision proxy as three thin rings, as big as the leaf x its mesh's Proxy collision > Scale. Off by default.
+  - Branches, Bones, Normals, Disable two sided rendering, Grid, Ground and Height indicator worked already.
+  - Zones and Targets have no direct counterpart in TreeCraft (the original's zone and target generators aren't built); these are TreeCraft's nearest things.
+- The vertex beside the bark strip in the person's picture is an outline point that Skip straight parts pushed back to the strip's edge; it was never the pivot.
+
+## Help menu (picture 106)
+- Help has only User manual..., Controls and About TreeCraft...
+  - User manual opens https://mangoesart.github.io/TreeCraft/ in the default browser.
+  - Controls opens the controls card.
+- About TreeCraft opens its own splash window: the animated welcome picture, then the version (Cargo version + " Beta"), the build date (UTC, set by build.rs when compiling) and the code revision (git short commit, or "local build"). It also lists what TreeCraft is made with, the OS and window size, the .tcm file format, the open tree's name, generator and triangle counts, the credit, and a User manual button.
+  - It has no new/open/recent items (those stay in the welcome window).
+  - Esc, a click outside or Close puts it away.
+
+## Asset library (picture 108, modelled on Blender's)
+- Preferences > Asset Libraries lists the libraries.
+  - Each has a name, a folder (Path, with "..." to pick it and ">" to open it), an on/off box, an Import Method (Append / Append (separate copies) / Link) and Relative Path.
+  - + adds a folder and - removes it from the list; the files stay.
+  - The default library is "User Library" at Documents/TreeCraft/Assets.
+  - Saved in prefs.txt as asset_lib_count and asset_lib=name|path|on|method|relative.
+- An asset is any .tcm file in a library folder or its sub-folders (at most 8 deep and 5000 files). Its sub-folders are its catalog (for example "Leaves/Clusters").
+- Window > Asset Browser (Shift+F1; also on the Assets menu) is a floating window you can move and resize. It first opens over the bottom of the viewport.
+  - Toolbar: library (All Libraries or one), import method (Follow library / Append / Append (separate copies) / Link), search (name, catalog, description, tags, author), picture size 56-200 (default 96), grid or list view, Refresh, + Save asset.
+  - Left: the catalogs (All, each folder with how many assets it holds, Unassigned), with a divider you can drag.
+  - Grid: a picture and the name of each asset. Hovering shows its generators, materials and meshes, description, tags, author, library, catalog and file size.
+  - The foot says how many assets are shown and describes the picked one.
+  - The libraries are read again every 3 seconds.
+- Ways to add an asset:
+  - Double-click it.
+  - Drag it onto a generator in the Generation editor (it grows on that generator).
+  - Drag it onto empty space in the Generation editor (it goes where it was dropped and grows on the nearest generator below that spot).
+  - Drag it into the viewport.
+  - Right-click it for Add to tree (Append) / (Link), Open as tree, Show in folder, or Make the picture again.
+- Where an asset grows when nothing is given: the picked generator, else the first trunk, else the Tree.
+  - Trunks always go on the Tree.
+  - Branches never go on a leaf generator; they walk up to the nearest generator that can carry them.
+- Append copies the generators.
+  - Append reuses materials and meshes the tree already has (same name, picture, colour and slot pictures; for meshes, same outline and scale).
+  - Append (separate copies) always brings its own.
+- Link ties the generators to the library file.
+  - Their settings are put back every frame if anything changes them.
+  - They show a chain mark in the Generation editor.
+  - The Properties panel shows a "Linked from asset" note with Make local, Reload and Show file.
+  - They follow the file when it changes (every time the tree opens, and when the Browser sees the file's date change).
+  - Assets > Reload linked assets reloads them. Make local (on the note, the node's right-click menu, or Assets > Make selected local) frees the generator and the linked generators under it.
+  - Duplicating a linked generator makes an ordinary copy.
+  - Saved in the tree file as link=<file>|<id in that file> on the node. With Relative Path, the file is stored relative to the tree's folder once the tree has been saved.
+  - Only generator settings follow the file. Materials and meshes are copied; one that changed in the library comes in as a new material.
+- Save as asset (the browser's + Save asset button, Assets > Save selection as asset..., or a node's right-click menu) saves into a library.
+  - What it saves: the picked generators and everything under them (with nothing picked, the whole tree), the Tree generator, and the materials and meshes they use, renumbered.
+  - The form asks for Name, Library, Catalog, Description, Tags and Author. The file is <library>/<catalog>/<name>.tcm and has an [asset] section; it still opens as a tree.
+  - Its picture is written beside it as <name>.preview.png.
+- Pictures are 192x192 pixels, drawn off screen from the asset's own generators, materials and meshes (yaw 0.6, pitch 0.14), one per frame.
+  - A branch or leaf asset grows on a hidden 6-unit stand-in trunk for its picture.
+  - Assets TreeCraft didn't save get their pictures cached in %APPDATA%/TreeCraft/asset_previews.
+
+## Append and link scenes (picture 109)
+- The Properties panel's default page (nothing selected) has an "Asset Browser" button in the slot below Global properties. It opens and closes the browser.
+- File menu, after Import cameras from FBX...:
+  - "Append scene..." picks a .tcm file and adds all its generators (with their materials and meshes) as nodes in the Generation editor. Its trunks grow on the Tree; other top generators go on the picked generator, else the first trunk.
+  - "Link scene..." does the same as linked generators: they keep the file's settings, follow it when it changes, show the chain mark and the Make local note. A tree can't be linked into itself.
+  - Both work like dropping an asset (assets.rs add_scene_file -> import_asset). Linked paths are stored relative to the tree's folder when the tree is saved.
+  - Since picture 110 both make one container on the Tree (see below).
+
+## Scene tabs (picture 110)
+- Every scene is a tab in the menu bar row, starting at the viewport's left edge (at least x 330).
+  - Tabs are 70-210 wide, showing the file name or "Untitled", with " *" for unsaved changes (checked twice a second).
+  - An x on each tab closes it and turns red under the mouse.
+  - + opens a new empty scene.
+- Using the tabs:
+  - Click to show a tab; drag a tab along the row to move it.
+  - Middle-click closes a tab.
+  - Right-click: New tab, Duplicate (a copy in a new Untitled tab beside it), Close, Close other tabs.
+  - Closing a tab with unsaved changes asks to save. Closing the last tab leaves an empty scene.
+- File > Open, Recent files and the welcome window's recent list open the file in a new tab.
+  - If the shown scene is an untouched Untitled one, the file opens in its place instead.
+  - A file that's already open just shows its tab.
+- File > New (Ctrl+N) also opens a new tab; File > Close (Ctrl+W) closes the shown tab. Quitting asks about every tab with unsaved changes.
+- Each tab keeps its own generators, materials (with their pictures), meshes, scene objects, cameras, groups, links, file, selection, camera view, graph view, Undo history and container tabs (scenetabs.rs SceneSlot, swapped whole).
+
+## Containers (picture 110)
+- Dragging an asset into the Generation editor makes one container node where it was dropped, connected to nothing.
+  - A container is a Branch-kind node with extra Container=1. Params::contents holds the asset's generators and its own Tree; Params::source is the file.
+  - Double-click, the browser's right-click Add, a viewport drop, and File > Append scene / Link scene put the container on the Tree.
+  - Its materials and meshes join the tree as for Append or Link.
+- An unconnected container doesn't grow.
+- On the Tree, its generators grow as a tree of their own.
+  - Assets without a trunk get a hidden stand-in trunk, 6 units long.
+  - The result is moved, turned and sized by Position X/Y/Z (-100..100), Rotation X/Y/Z (degrees, -180..180, YXZ order) and Scale (0.05..10).
+  - This happens after the main tree grows, so the generators are never changed.
+- On a trunk or branch, its top generators grow along it like its own children, with size_scalar multiplied by Scale. A trunk among them grows as a branch there.
+- Nothing can be linked under a container, and a container won't go on a leaf generator.
+- A picked container's Properties panel shows only:
+  - the source, where it grows, the Transform sliders and Reset transform;
+  - Open contents;
+  - Unpack, which turns its generators into ordinary ones on its parent and removes the container (a linked container must be made local first).
+- In the Generation editor:
+  - A container shows a box mark over its icon, and "not connected" under it when it has no parent.
+  - A click on its geometry in the viewport picks the container.
+- Double-click (or Open contents) opens it in a tab of its own after Generation / Materials / Meshes. The tab has a box mark, an orange highlight when shown, and an x that turns red.
+  - The graph and Properties then show its generators to change; the viewport shows them alone.
+  - It has its own Undo history.
+  - Its generators are locked if the container is linked.
+  - Clicking the Generation tab, saving, closing or switching scene tabs puts the changes back into the container. Main Undo then counts it as one edit.
+- Saved in the .tcm file as source= and contents= (the generators' own [node] sections, escaped) on the container's node; nested containers are allowed.
+- A linked container locks only its generators: its transforms can change. It follows the file when it changes, and Make local frees it.
+
+## Containers and dock, picture 111
+- On a trunk or branch, Position and Rotation now work too.
+  - Each copy of the container's generators moves and turns in its own frame, about the point where it starts on its parent: X along the copy, Y across it, Z the third way.
+  - Rotation is in degrees, X then Y then Z. Everything grown on a copy moves with it.
+  - Scale still sizes them (size_scalar x Scale).
+  - Done after growing by moving each copy's vertices (from the PivotPainter element records) and its click areas, so the generators aren't changed (containers.rs place_flat).
+- A picked container lights up in the viewport like a picked generator: its vertices get alpha 128, the generator code's selected mark, for copies on a trunk or branch and for a container on the Tree.
+- In the Generation editor it gets a ring in the Node Editor's selection colour, with a faint outer ring.
+- The Generation editor's tabs:
+  - Generation and the containers' tabs run along the top.
+  - Materials and Meshes moved to a strip along the bottom of the dock.
+  - Container tabs look like the Generation tab: accent fill when shown, a box mark, and an x that turns red.
+  - The orange "Inside container" strip over the graph is gone.
+
+## Containers keep their asset's shape (picture 112; replaces picture 111's copies along a parent)
+- A container always grows once, as its asset does: its own generators with their own Tree, the same seeds and settings (plus a hidden stand-in trunk for assets without one).
+  - That result is then placed like an imported mesh, so moving, turning or sizing it never changes its shape.
+  - A container is no longer spread as copies along its parent.
+- On the Tree: Position X/Y/Z, Rotation X/Y/Z (degrees, YXZ) and Scale, as before.
+- On a trunk, branch or leaf generator, its pivot sits on that generator's spine, read from the grown tree's click data, so it stays on it however it bends:
+  - Along: 0 base .. 1 tip, by length along the spine, default 0.5.
+  - Around: degrees round the spine.
+  - Out: units from the spine's middle, default 0.
+  - On copy: which copy of the generator, 0 = the first.
+  - Up along the generator: off, it stands upright as its asset does; on, its up follows the spine there.
+  - Then Rotation X/Y/Z and Scale about the pivot.
+  - Saved as extra Container:Along / Around / Out / Copy / Align.
+- A picked container still lights up (vertex alpha 128) and has its ring in the Generation editor.

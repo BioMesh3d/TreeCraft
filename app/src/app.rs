@@ -184,6 +184,10 @@ pub struct App {
     /// Mesh preview right-click menu (fn 0x1402ecb70): Lit and Scribed.
     pub mesh_lit: bool,
     pub mesh_scribed: bool,
+    /// The mesh preview's look (picture 97): 0 texture, 1 Scribed, 2 WireShaded, 3 Wireframe.
+    pub mesh_view: u8,
+    /// The mesh preview's size in pixels, for a sharp picture.
+    pub mesh_preview_px: (u32, u32),
     pub preview_rt: Option<RenderTarget>,
     pub status: String,
     pub status_t: f64,
@@ -272,6 +276,22 @@ pub struct App {
     /// The node graph's group boxes and the picked one (picture 94).
     pub groups: Vec<NodeGroup>,
     pub group_sel: Option<usize>,
+    /// The Edit Cutout window's export format (picture 95): 0 FBX, 1 OBJ, 2 XML.
+    pub cutout_export_kind: usize,
+    /// How tall the Edit Cutout window's Export card is (its divider moves, picture 96).
+    pub cutout_exp_h: f32,
+    /// The Edit Cutout window's left column width and Auto cutout card height (picture 99).
+    pub cutout_side_w: f32,
+    pub cutout_auto_h: f32,
+    /// Auto cutout leaves out straight, solid parts (picture 100).
+    pub cutout_skip_straight: bool,
+    /// How far auto cutout outlines bend inward (picture 102): 0 convex .. 1 tight.
+    pub cutout_concavity: f32,
+    /// The Edit Cutout window's Pivot and Options card widths (their borders drag, picture 100).
+    pub cutout_anc_w: f32,
+    pub cutout_opt_w: f32,
+    /// Auto cutout's settings (picture 97): alpha threshold, join gap, min size, points, margin.
+    pub cutout_auto: (f32, f32, f32, f32, f32),
     /// Re-directors: a point the wire from a generator's parent passes through, by the child's id.
     pub reroutes: HashMap<u32, Vec2>,
     /// The curve being edited (generator id, property name, kind 0 Parent 1 Distribution 2 Profile).
@@ -300,6 +320,22 @@ pub struct App {
     pub(crate) var_cohesion_drag: bool,
     /// The welcome window (picture 37): when it opened (seconds), None once closed.
     pub welcome: Option<f64>,
+    /// Help > About TreeCraft's window, open since this time (picture 106).
+    pub about: Option<f64>,
+    /// Generators linked from an asset library (picture 107), by node id.
+    pub links: std::collections::HashMap<u32, crate::assets::Link>,
+    /// The Asset Browser and the Save as Asset window (picture 107).
+    pub assets: crate::assets::AssetUi,
+    /// The Generation editor's graph area this frame (empty when it isn't shown) and each
+    /// generator's box in it, where assets are dropped.
+    pub gen_body: Rect,
+    pub graph_hits: Vec<(u32, Rect)>,
+    /// The scene tabs in the menu bar row (picture 110).
+    pub tabs: crate::scenetabs::Tabs,
+    /// Containers open in tabs of the Generation editor, and the one whose generators are shown
+    /// (picture 110).
+    pub container_tabs: Vec<u32>,
+    pub edit: Option<crate::containers::EditCtx>,
     /// The Preferences window's place and size once moved (picture 40), what's being dragged
     /// (1 the title bar, 2..5 a corner) and where the drag began.
     pub prefs_win: Option<Rect>,
@@ -531,6 +567,8 @@ impl App {
             mat_zoom: 0.0,
             mesh_lit: true,
             mesh_scribed: false,
+            mesh_view: 0,
+            mesh_preview_px: (640, 512),
             preview_rt: None,
             status: String::new(),
             status_t: 0.0,
@@ -568,7 +606,8 @@ impl App {
             show_bones: false,
             show_normals: false,
             one_sided: false,
-            show_other: [true; 4],
+            // Fronds, Zones, Targets on; Proxies off (a sphere on every leaf is busy)
+            show_other: [true, true, true, false],
             wind_on: false,
             wind_strength: 0.5,
             season: -1.0,
@@ -595,6 +634,16 @@ impl App {
             pp2_open: false,
             groups: vec![],
             group_sel: None,
+            cutout_export_kind: 0,
+            cutout_exp_h: 128.0,
+            cutout_side_w: 220.0,
+            cutout_auto_h: 280.0,
+            cutout_skip_straight: true,
+            cutout_concavity: 0.6,
+            cutout_anc_w: 176.0,
+            cutout_opt_w: 360.0,
+            // (picture 101: Join gap 0 by default, so parts the opacity map keeps apart stay apart)
+            cutout_auto: (0.3, 0.0, 0.01, 16.0, 0.01),
             reroutes: HashMap::new(),
             curve_edit: None,
             curve_drag: None,
@@ -613,6 +662,14 @@ impl App {
             var_rect: Rect::new(0.0, 0.0, 0.0, 0.0),
             var_just_opened: false,
             welcome: None,
+            about: None,
+            links: Default::default(),
+            assets: crate::assets::AssetUi::new(),
+            gen_body: Rect::new(0.0, 0.0, 0.0, 0.0),
+            graph_hits: vec![],
+            tabs: crate::scenetabs::Tabs::new(),
+            container_tabs: vec![],
+            edit: None,
             prefs_win: None,
             prefs_win_drag: 0,
             prefs_win_grab: (Vec2::ZERO, Rect::new(0.0, 0.0, 0.0, 0.0)),
@@ -1032,6 +1089,16 @@ impl App {
         let ok_parent = self.node(parent).map(|p| p.kind.can_parent() && !(p.kind == Kind::Leaf && ck != Some(Kind::Leaf))).unwrap_or(false);
         if !ok_parent || ck == Some(Kind::Tree) || self.descendants(child).contains(&parent) {
             self.set_status("Can't link those two nodes");
+            return;
+        }
+        // (picture 110) nothing grows on a container: its generators are inside it; a container
+        // grows on the Tree, a trunk or a branch
+        if self.node(parent).map_or(false, crate::containers::is_container) {
+            self.set_status("Nothing grows on a container: open it (double-click) to add generators inside it");
+            return;
+        }
+        if self.node(child).map_or(false, crate::containers::is_container) && self.node(parent).map_or(false, |p| p.kind == Kind::Leaf) {
+            self.set_status("A container grows on the Tree, a trunk or a branch");
             return;
         }
         if let Some(c) = self.nodes.iter_mut().find(|n| n.id == child) {
@@ -1610,6 +1677,8 @@ impl App {
                 }
             }
         }
+        // Show > Zones, Targets, Proxies (picture 105): TreeCraft's counterparts of the original's
+        self.draw_show_extras();
         self.draw_scene_objects();
         // custom cameras as 3D models (picture 53)
         self.draw_cameras_3d();
@@ -1907,6 +1976,87 @@ impl App {
         h
     }
 
+    /// Show > Zones, Targets and Proxies (picture 105), drawn in the 3D pass:
+    /// - Zones: each Shape Control envelope (a generator's Shape Control > Size > Absolute above 0):
+    ///   a teal wire sphere on every branch it limits the children of, at Position along it, radius
+    ///   Absolute + "+ % of size" x the branch's length / 2 (as gen.rs uses it);
+    /// - Targets: every Magnet force's target, a ring and cross where it pulls toward;
+    /// - Proxies: every leaf's collision proxy, a thin wire sphere as big as the leaf x its mesh's
+    ///   Proxy collision > Scale.
+    pub fn draw_show_extras(&self) {
+        let Some(geo) = &self.geo else { return };
+        if self.show_other[1] {
+            let c = Color::new(0.25, 0.85, 0.80, 0.55);
+            for n in self.nodes.iter().filter(|n| n.kind.makes_spines()) {
+                let abs = gen::pex(&n.p, "Shape Control:Size:Absolute", 0.0);
+                if abs <= 0.0 {
+                    continue;
+                }
+                let pct = gen::pex(&n.p, "Shape Control:Size:+ % of size", 1.5);
+                let pos = gen::pex(&n.p, "Shape Control:Position", 0.75).clamp(0.0, 1.0);
+                for h in geo.hits.iter().filter(|h| h.0 == n.id && h.2.len() > 1) {
+                    let len: f32 = h.2.windows(2).map(|w| w[0].distance(w[1])).sum();
+                    let mut want = pos * len;
+                    let mut at = h.2[0];
+                    for w in h.2.windows(2) {
+                        let d = w[0].distance(w[1]);
+                        if want <= d {
+                            at = w[0].lerp(w[1], want / d.max(1e-6));
+                            break;
+                        }
+                        want -= d;
+                        at = w[1];
+                    }
+                    draw_sphere_wires(at, abs + pct * len * 0.5, None, c);
+                }
+            }
+        }
+        if self.show_other[2] {
+            let c = Color::new(1.0, 0.55, 0.85, 0.9);
+            for o in self.scene.iter().filter(|o| o.kind == SceneKind::Magnet) {
+                let s = (o.size * 0.25).max(0.15);
+                for (a, b) in [(Vec3::X, Vec3::Y), (Vec3::Y, Vec3::Z), (Vec3::Z, Vec3::X)] {
+                    let mut prev = o.pos + a * s;
+                    for k in 1..=24 {
+                        let t = k as f32 / 24.0 * std::f32::consts::TAU;
+                        let p = o.pos + (a * t.cos() + b * t.sin()) * s;
+                        draw_line_3d(prev, p, c);
+                        prev = p;
+                    }
+                }
+                for d in [Vec3::X, Vec3::Y, Vec3::Z] {
+                    draw_line_3d(o.pos - d * s * 1.6, o.pos + d * s * 1.6, c);
+                }
+            }
+        }
+        if self.show_other[3] {
+            let c = Color::new(0.95, 0.75, 0.30, 0.35);
+            let mut n_drawn = 0;
+            for h in &geo.hits {
+                let Some(node) = self.node(h.0).filter(|n| n.kind == Kind::Leaf) else { continue };
+                if h.2.len() != 1 {
+                    continue;
+                }
+                let scale = node.p.leaf_mesh.checked_sub(1).and_then(|i| self.meshes.get(i)).map_or(1.0, |m| m.collision_scale);
+                let r = h.3.first().copied().unwrap_or(0.1) * 0.6 * scale.max(0.05);
+                // three rings, light enough for thousands of leaves
+                for (a, b) in [(Vec3::X, Vec3::Y), (Vec3::Y, Vec3::Z), (Vec3::Z, Vec3::X)] {
+                    let mut prev = h.2[0] + a * r;
+                    for k in 1..=10 {
+                        let t = k as f32 / 10.0 * std::f32::consts::TAU;
+                        let p = h.2[0] + (a * t.cos() + b * t.sin()) * r;
+                        draw_line_3d(prev, p, c);
+                        prev = p;
+                    }
+                }
+                n_drawn += 1;
+                if n_drawn > 20000 {
+                    break;
+                }
+            }
+        }
+    }
+
     /// The Render menu: the original's render_modes folder, ordered and named like its templates
     /// (leading underscores first, then removed).
     fn render_menu(cur: &str) -> Vec<MenuItem> {
@@ -2081,11 +2231,19 @@ impl App {
         let selected = if let Sel::Node(id) = self.sel { Some(id) } else { None };
         let mut shown = self.nodes.clone();
         for n in &mut shown {
-            if !self.show_leaves && n.kind == Kind::Leaf {
-                n.hidden = true;
+            // (picture 105) Show > Leaves hides leaf generators, Show > Fronds the frond ones
+            if n.kind == Kind::Leaf {
+                let frond = gen::pex(&n.p, "Leaves:Frond", 0.0) > 0.5;
+                if (frond && !self.show_other[0]) || (!frond && !self.show_leaves) {
+                    n.hidden = true;
+                }
             }
         }
         let forces: Vec<SceneObj> = self.scene.iter().filter(|o| o.kind.is_force()).cloned().collect();
+        // containers (picture 110): on a trunk or branch their generators join in; on the Tree
+        // they grow on their own and are placed after
+        let mut only = only;
+        let pending = crate::containers::expand(&mut shown, &mut only);
         let ctx = GenCtx {
             nodes: &shown,
             materials: &self.materials,
@@ -2098,7 +2256,14 @@ impl App {
             leaf_collision: self.leaf_collision,
             only,
         };
-        gen::generate(&ctx)
+        let hl = ctx.highlight;
+        let mut geo = gen::generate(&ctx);
+        // containers (picture 112): each grows as its asset does and is placed on the tree just
+        // grown; a picked one lights up like a picked generator
+        let sel_c = if hl { self.selected_container() } else { None };
+        crate::containers::fold_ids(&mut geo);
+        crate::containers::grow_all(self, &mut geo, pending, sel_c, 0);
+        geo
     }
 
     /// Add a force or collision object in front of the tree and pick it.
@@ -2155,12 +2320,15 @@ impl App {
                     self.dirty = true;
                 }
                 Some(i @ (1 | 3 | 4 | 5)) => {
-                    // fronds, zones, targets and proxies: TreeCraft doesn't grow these kinds yet,
-                    // so there's nothing of them to show or hide
+                    // picture 105: Fronds (frond leaf generators), Zones (Shape Control envelopes),
+                    // Targets (magnet forces' targets) and Proxies (leaves' collision proxies)
                     let k = [0, 0, 0, 1, 2, 3][i];
                     self.show_other[k] = !self.show_other[k];
+                    if k == 0 {
+                        self.dirty = true;
+                    }
                     let name = ["Fronds", "Zones", "Targets", "Proxies"][k];
-                    self.set_status(&format!("{} {} (this tree has none: TreeCraft doesn't grow them yet)", name, if self.show_other[k] { "shown" } else { "hidden" }));
+                    self.set_status(&format!("{} {}", name, if self.show_other[k] { "shown" } else { "hidden" }));
                 }
                 Some(7) => self.show_bones = !self.show_bones,
                 Some(8) => self.show_normals = !self.show_normals,
@@ -2344,29 +2512,53 @@ impl App {
     pub fn draw_dock(&mut self, ui: &mut Ui, r: Rect) {
         draw_rectangle(r.x, r.y, r.w, r.h, C_PANEL);
         draw_rectangle(r.x, r.y, r.w, 26.0, C_PANEL2);
+        // picture 111: Generation (and the containers' tabs) along the top, Materials and Meshes
+        // along the bottom
+        let foot_y = r.y + r.h - 26.0;
+        draw_rectangle(r.x, foot_y, r.w, 26.0, C_PANEL2);
+        draw_line(r.x, foot_y, r.x + r.w, foot_y, 1.0, C_LINE);
         let mut x = r.x;
+        let mut fx = r.x;
+        let mut top_end = r.x;
         for (i, t) in TABS.iter().enumerate() {
             let w = ui.text_w(t, 13.0) + 20.0;
-            let tr = Rect::new(x, r.y, w, 26.0);
+            let tr = if i == 0 {
+                Rect::new(x, r.y, w, 26.0)
+            } else {
+                let tr = Rect::new(fx, foot_y, w, 26.0);
+                fx += w;
+                tr
+            };
             ui.record(&format!("tab:{}", t), tr);
             let hot = ui.hover(tr);
             // the app's main-tab look (pictures 61, 62): the pick filled with the accent and lit
             // along its top
             let pill = Rect::new(tr.x + 2.0, tr.y + 2.0, tr.w - 4.0, tr.h - 4.0);
-            if i == self.tab {
+            // (picture 110: while a container's tab is shown, Generation isn't the picked tab)
+            let on = i == self.tab && !(i == 0 && self.edit.is_some());
+            if on {
                 draw_round_rect(pill, 4.0, C_ACCENT);
                 draw_rectangle(pill.x + 3.0, pill.y, pill.w - 6.0, 2.0, Color::new(1.0, 1.0, 1.0, 0.85));
             } else if hot {
                 draw_round_rect(pill, 4.0, C_BTN_HOT);
             }
-            ui.text_center(t, tr, 13.0, if i == self.tab || hot { WHITE } else { C_TEXT_DIM });
+            ui.text_center(t, tr, 13.0, if on || hot { WHITE } else { C_TEXT_DIM });
             if hot && ui.inp.l_pressed {
+                if i == 0 {
+                    // the whole tree again
+                    self.leave_container_edit();
+                }
                 self.tab = i;
             }
-            x += w;
+            if i == 0 {
+                x += w;
+                top_end = x;
+            }
         }
+        // the containers opened in tabs of their own (picture 110)
+        self.draw_container_tabs(ui, top_end + 4.0, r.y, r.x + r.w - 4.0);
         let tb = Rect::new(r.x, r.y + 26.0, r.w, 30.0);
-        let body = Rect::new(r.x, r.y + 56.0, r.w, r.h - 56.0);
+        let body = Rect::new(r.x, r.y + 56.0, r.w, r.h - 56.0 - 26.0);
         match self.tab {
             0 => self.draw_generation(ui, tb, body),
             1 => self.draw_materials(ui, tb, body),
@@ -2615,6 +2807,8 @@ impl App {
                     self.dirty = true;
                 }
                 (Some(4), Some(id)) => self.delete_node(id),
+                (Some(6), Some(_)) => self.open_save_asset(),
+                (Some(7), Some(id)) => self.make_local(id),
                 _ => {}
             }
         }
@@ -2776,6 +2970,10 @@ impl App {
         let right = self.nodes.iter().map(|n| n.pos.x).fold(0.0f32, f32::max) + 200.0;
         let spos: Vec<Vec2> = (0..self.scene.len()).map(|k| self.scene_gpos[k].unwrap_or(vec2(right, -(k as f32) * 80.0))).collect();
 
+        // where each generator's box is, for assets dropped from the Asset Browser (picture 107)
+        let hits: Vec<(u32, Rect)> = self.nodes.iter().map(|n| (n.id, boxr(self.graph_to_screen(body, n.pos)))).collect();
+        self.graph_hits = hits;
+        self.gen_body = body;
         let m = ui.mouse();
         let can_hover = body.contains(m) && !ui.blocked;
         let mut hover_node = None;
@@ -3340,7 +3538,13 @@ impl App {
             } else if inp.r_pressed {
                 if let Some(id) = hover_node {
                     self.select(Sel::Node(id));
-                    let tree = vec![MenuItem::sub("Add", menu.clone()), MenuItem::sep(), MenuItem::leaf("Duplicate"), MenuItem::leaf("Hide / show"), MenuItem::leaf("Delete")];
+                    let mut tree = vec![MenuItem::sub("Add", menu.clone()), MenuItem::sep(), MenuItem::leaf("Duplicate"), MenuItem::leaf("Hide / show"), MenuItem::leaf("Delete")];
+                    // picture 107: into an asset library; a linked one can be made local
+                    tree.push(MenuItem::sep());
+                    tree.push(MenuItem::leaf("Save as asset..."));
+                    if self.links.contains_key(&id) {
+                        tree.push(MenuItem::leaf("Make local"));
+                    }
                     ui.open_menu(hid("gen.ctx"), at, tree);
                 } else if let Some(k) = hover_scene {
                     self.scene_sel = Some(k);
@@ -3906,26 +4110,28 @@ impl App {
             // editing now happens in the Edit Cutout window (cutout.rs)
             self.mesh_editing = false;
         } else {
-            checker(pv, 12.0);
+            // (picture 98: a sky-blue backdrop, the viewport's sky colours, no ground)
+            {
+                let (top, hor) = (self.prefs.color("sky_top"), self.prefs.color("sky_horizon"));
+                let steps = 24;
+                for i in 0..steps {
+                    let t = i as f32 / steps as f32;
+                    let c = Color::new(top.r + (hor.r - top.r) * t, top.g + (hor.g - top.g) * t, top.b + (hor.b - top.b) * t, 1.0);
+                    draw_rectangle(pv.x, pv.y + pv.h * t, pv.w, pv.h / steps as f32 + 1.0, c);
+                }
+            }
             if let Some(rt) = &self.mesh_rt {
                 draw_texture_ex(&rt.texture, pv.x, pv.y, WHITE, DrawTextureParams { dest_size: Some(vec2(pv.w, pv.h)), flip_y: true, ..Default::default() });
             }
             draw_rectangle_lines(pv.x, pv.y, pv.w, pv.h, 1.0, C_LINE);
             ui.text("drag to turn • wheel to zoom • double-click to reset", pv.x + 6.0, pv.y + pv.h - 16.0, 10.5, C_TEXT_FAINT);
-            // wireframe by default; the material view is optional
-            let bw = Rect::new(pv.x + pv.w - 150.0, pv.y + 4.0, 76.0, 20.0);
-            let bm = Rect::new(pv.x + pv.w - 72.0, pv.y + 4.0, 68.0, 20.0);
-            if ui.button_ex("mesh.wire", bw, "Wireframe", !self.mesh_show_material, true) {
-                self.mesh_show_material = false;
-            }
-            if ui.button_ex("mesh.matview", bm, "Material", self.mesh_show_material, true) {
-                self.mesh_show_material = true;
-            }
-            if ui.hover(bm) {
-                ui.tooltip = Some("Show the mesh with its reference material.".into());
-            }
+            // the plain texture by default; Scribed, WireShaded and Wireframe like the viewport's
+            // (picture 97). The picture is rendered at the preview's own pixel size, so it's sharp
+            let balls = self.draw_mesh_view_balls(ui, pv.x + pv.w, pv.y + 4.0);
+            let pxk = screen_width() / ui.sw.max(1.0);
+            self.mesh_preview_px = ((pv.w * pxk).round().clamp(64.0, 4096.0) as u32, (pv.h * pxk).round().clamp(64.0, 4096.0) as u32);
             let m = ui.mouse();
-            let on_buttons = Rect::new(bw.x, bw.y, bm.x + bm.w - bw.x, bw.h).contains(m);
+            let on_buttons = balls.contains(m);
             let over = pv.contains(m) && !on_buttons && !ui.blocked && ui.popup.is_none();
             if over && ui.active == 0 && ui.inp.l_pressed {
                 if ui.inp.l_double {
@@ -3948,19 +4154,6 @@ impl App {
             }
             if over && ui.inp.wheel != 0.0 {
                 self.mesh_zoom = (self.mesh_zoom * 0.88f32.powf(ui.inp.wheel)).clamp(0.2, 5.0);
-            }
-            // right-click view menu, like the original's mesh preview (fn 0x1402ecb70)
-            if over && ui.active == 0 && ui.inp.r_pressed {
-                let tick = |on: bool, s: &str| format!("{} {}", if on { "[x]" } else { "[  ]" }, s);
-                ui.open_popup(hid("mesh.viewmenu"), Rect::new(m.x, m.y, 10.0, 0.0), vec![tick(self.mesh_lit, "Lit"), tick(self.mesh_scribed, "Scribed")], None);
-            }
-            match ui.take_popup_result("mesh.viewmenu") {
-                Some(0) => self.mesh_lit = !self.mesh_lit,
-                Some(1) => self.mesh_scribed = !self.mesh_scribed,
-                _ => {}
-            }
-            if ui.hover(pv) && !on_buttons && ui.tooltip.is_none() && !self.mesh_orbit {
-                ui.tooltip = Some("Right-click for Lit / Scribed".into());
             }
             self.graph_mouse_prev_mesh = m;
         }
@@ -4110,7 +4303,7 @@ impl App {
         }
     }
 
-    fn remove_mesh(&mut self, cur: usize) {
+    pub(crate) fn remove_mesh(&mut self, cur: usize) {
         if self.meshes.is_empty() {
             return;
         }
@@ -4274,8 +4467,15 @@ impl App {
             Some(g) => g,
             None => return,
         };
+        // (picture 97: rendered at the preview's own pixel size, so the texture isn't blurred by
+        // stretching a small picture)
+        let (pw, ph) = self.mesh_preview_px;
+        let (pw, ph) = (pw.max(64), ph.max(64));
+        if self.mesh_rt.as_ref().map_or(false, |t| t.texture.width() as u32 != pw || t.texture.height() as u32 != ph) {
+            self.mesh_rt = None;
+        }
         let rt = self.mesh_rt.get_or_insert_with(|| {
-            let r = render_target_ex(640, 512, RenderTargetParams { depth: true, ..Default::default() });
+            let r = render_target_ex(pw, ph, RenderTargetParams { depth: true, ..Default::default() });
             r.texture.set_filter(FilterMode::Linear);
             r
         });
@@ -4313,30 +4513,33 @@ impl App {
                     normal: vec4(g.nrm[i].x, g.nrm[i].y, g.nrm[i].z, 1.0),
                 })
                 .collect();
-            if self.mesh_show_material {
-                let idx: Vec<u16> = g.idx.iter().map(|&i| i as u16).collect();
+            // picture 97: 0 the plain texture, 1 Scribed (white with dark edges), 2 WireShaded
+            // (the texture with light wires), 3 Wireframe (wires only); the texture unlit, with no
+            // bumps or normal map
+            let view = self.mesh_view;
+            let idx: Vec<u16> = g.idx.iter().map(|&i| i as u16).collect();
+            if view != 3 {
                 gl_use_material(gm);
-                // the mesh preview always draws plainly (no viewport render mode, wind or season)
-                let light = Lighting { unlit: !self.mesh_lit, mode: 0.0, wind: 0.0, season: -1.0, one_sided: false, ao_on: false, overdraw: false, ..self.light };
+                let light = Lighting { unlit: true, mode: if view == 1 { 1.0 } else { 0.0 }, wind: 0.0, season: -1.0, one_sided: false, ao_on: false, overdraw: false, ..self.light };
                 render::apply_material(gm, mat, &light, cam.position());
-                draw_mesh(&Mesh { vertices: verts, indices: idx, texture: mat.tex.clone() });
+                gm.set_uniform("Bump", 0.0f32);
+                gm.set_uniform("HasNormalMap", 0.0f32);
+                draw_mesh(&Mesh { vertices: verts.clone(), indices: idx.clone(), texture: if view == 1 { None } else { mat.tex.clone() } });
                 unsafe { get_internal_gl() }.flush();
                 gl_use_default_material();
             }
-            if !self.mesh_show_material || self.mesh_scribed {
-                // wireframe (the default), or edges drawn over the material when Scribed is on
-                let wc = Color::new(0.95, 0.97, 1.0, 1.0);
-                let mut seen: HashSet<(u32, u32)> = HashSet::new();
-                for tri in g.idx.chunks(3) {
-                    if tri.len() < 3 {
-                        break;
-                    }
-                    for (a, b) in [(tri[0], tri[1]), (tri[1], tri[2]), (tri[2], tri[0])] {
-                        if seen.insert((a.min(b), a.max(b))) {
-                            draw_line_3d(g.pos[a as usize], g.pos[b as usize], wc);
-                        }
-                    }
-                }
+            if view != 0 {
+                // thick wires, as strips facing the camera (picture 97: thicker than before)
+                // (picture 98: thinner, in pixels of the preview's own picture; WireShaded and
+                // Wireframe a soft light grey rather than pure white)
+                let (wc, wpx) = match view {
+                    1 => (Color::new(0.05, 0.05, 0.06, 0.85), 1.6),
+                    2 => (Color::new(0.80, 0.82, 0.86, 0.95), 1.3),
+                    _ => (Color::new(0.80, 0.82, 0.86, 1.0), 1.3),
+                };
+                let px_world = 2.0 * (cam.fov.to_radians() * 0.5).tan() / ph as f32 * wpx;
+                let parts = vec![(0usize, vec![Mesh { vertices: verts, indices: idx, texture: None }])];
+                draw_thick_wires(&parts, cam.position(), false, px_world, wc, wc);
             }
         }
         // axes at the mesh origin (the attachment point), growth axis in yellow; an empty mesh shows
@@ -4350,24 +4553,28 @@ impl App {
             draw_line_3d(Vec3::ZERO, ga, Color::new(1.0, 0.85, 0.2, 1.0));
         }
         if self.show_alignment {
-            // the intended orientation: a leaf lying in X/Y, growing up +Y from the origin, facing +Z
+            // the intended orientation (picture 97): a dark grey leaf outline lying in X/Y,
+            // growing up +Y from the origin with its midrib, and an arrow from its middle along +Z
+            // for the way its face points
             let s = radius * 1.6;
-            let mut prev: Option<Vec3> = None;
-            let shape: Vec<Vec3> = (0..=24)
+            let shape: Vec<Vec3> = (0..=32)
                 .map(|i| {
-                    let t = i as f32 / 24.0;
+                    let t = i as f32 / 32.0;
                     let a = t * std::f32::consts::TAU;
                     let yv = (1.0 - a.cos()) * 0.5;
                     vec3(a.sin() * 0.35 * (1.0 - yv * 0.4), yv, 0.0) * s
                 })
                 .collect();
-            for p in shape {
-                if let Some(q) = prev {
-                    draw_line_3d(q, p, Color::new(1.0, 1.0, 1.0, 0.7));
-                }
-                prev = Some(p);
+            let mut segs: Vec<(Vec3, Vec3)> = shape.windows(2).map(|w| (w[0], w[1])).collect();
+            segs.push((Vec3::ZERO, Vec3::Y * s));
+            let mid = Vec3::Y * s * 0.45;
+            let tip = mid + Vec3::Z * s * 0.45;
+            segs.push((mid, tip));
+            for d in [Vec3::X, -Vec3::X, Vec3::Y, -Vec3::Y] {
+                segs.push((tip, tip - Vec3::Z * s * 0.12 + d * s * 0.06));
             }
-            draw_line_3d(Vec3::ZERO, Vec3::Y * s, Color::new(1.0, 1.0, 1.0, 0.5));
+            let px_world = 2.0 * (cam.fov.to_radians() * 0.5).tan() / ph as f32 * 2.6 * (ph as f32 / 512.0).max(1.0);
+            thick_segments(&segs, cam.position(), px_world, Color::new(0.16, 0.17, 0.19, 0.95));
         }
         set_default_camera();
     }
@@ -4621,14 +4828,43 @@ fn draw_thick_wires(parts: &[(usize, Vec<Mesh>)], cam: Vec3, ortho: bool, px_wor
                         flush(&mut verts, &mut idx);
                     }
                 }
+                // (picture 97: a cap of 60000 triangles left the leaves past it without edges,
+                // so some showed plain white in Scribed; now only a very large tree stops early)
                 n += 1;
-                if n > 60000 {
+                if n > 1_500_000 {
                     break 'all;
                 }
             }
         }
     }
     flush(&mut verts, &mut idx);
+}
+
+/// Line segments as camera-facing strips `px_world` x distance wide (picture 97).
+fn thick_segments(segs: &[(Vec3, Vec3)], cam: Vec3, px_world: f32, col: Color) {
+    let c: [u8; 4] = col.into();
+    let mut verts: Vec<Vertex> = Vec::with_capacity(segs.len() * 4);
+    let mut idx: Vec<u16> = Vec::with_capacity(segs.len() * 6);
+    for (a, b) in segs {
+        let to = cam - (*a + *b) * 0.5;
+        let half = 0.5 * px_world * to.length();
+        let side = (*b - *a).cross(to);
+        if side.length_squared() < 1e-14 {
+            continue;
+        }
+        let side = side.normalize() * half;
+        let base = verts.len() as u16;
+        for p in [*a - side, *a + side, *b + side, *b - side] {
+            verts.push(Vertex { position: p, uv: Vec2::ZERO, color: c, normal: Vec4::ZERO });
+        }
+        idx.extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
+        if verts.len() > 30000 {
+            draw_mesh(&Mesh { vertices: std::mem::take(&mut verts), indices: std::mem::take(&mut idx), texture: None });
+        }
+    }
+    if !idx.is_empty() {
+        draw_mesh(&Mesh { vertices: verts, indices: idx, texture: None });
+    }
 }
 
 /// Spine-only generators' spines: a camera-facing yellow strip 2.5 px wide along each, and a

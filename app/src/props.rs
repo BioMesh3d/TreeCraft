@@ -1320,7 +1320,7 @@ pub fn draw_panel(app: &mut App, ui: &mut Ui, panel: Rect) {
             // which open their Preferences pages), Actions, File
             for (sec, items) in [
                 // PivotPainter2 sits under Window properties (an empty slot keeps it in that column)
-                ("Edit", vec![("Wind", 10), ("Lighting", 11), ("Global properties", 1), ("Window properties", 2), ("", 0), ("PivotPainter2", 12)]),
+                ("Edit", vec![("Wind", 10), ("Lighting", 11), ("Global properties", 1), ("Window properties", 2), ("Asset Browser", 14), ("PivotPainter2", 12)]),
                 // (Actions left out for now, picture 49)
                 ("File", vec![("New tree", 5), ("Open...", 6), ("Save", 7), ("Save As...", 8)]),
             ] {
@@ -1373,6 +1373,8 @@ pub fn draw_panel(app: &mut App, ui: &mut Ui, panel: Rect) {
                     app.set_status(if app.ao_on { "Ambient occlusion on" } else { "Ambient occlusion off" });
                 }
                 Some(13) => app.export_obj(),
+                // picture 109: the Asset Browser (Window > Asset Browser, Shift+F1)
+                Some(14) => app.assets.open = !app.assets.open,
                 _ => {}
             }
         }

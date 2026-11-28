@@ -105,9 +105,41 @@ fn version_info() -> Vec<u8> {
     vnode("VS_VERSION_INFO", &fixed, 52, false, &[sfi, vfi])
 }
 
+/// The build's date (UTC, YYYY-MM-DD) and its code revision (the git commit when the code is in
+/// a git checkout, else "local build"), shown in Help > About TreeCraft (picture 106).
+fn build_stamp() -> (String, String) {
+    let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0) as i64;
+    // days since 1970-01-01 to a calendar date (Howard Hinnant's civil_from_days)
+    let z = secs / 86_400 + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + if m <= 2 { 1 } else { 0 };
+    let hh = (secs % 86_400) / 3600;
+    let mm = (secs % 3600) / 60;
+    let date = format!("{:04}-{:02}-{:02} {:02}:{:02} UTC", y, m, d, hh, mm);
+    let rev = std::process::Command::new("git")
+        .args(["rev-parse", "--short", "HEAD"])
+        .output()
+        .ok()
+        .filter(|o| o.status.success())
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| "local build".to_string());
+    (date, rev)
+}
+
 fn main() {
     println!("cargo:rerun-if-changed=src/icon_art.rs");
     println!("cargo:rerun-if-changed=build.rs");
+    println!("cargo:rerun-if-changed=src");
+    let (date, rev) = build_stamp();
+    println!("cargo:rustc-env=TREECRAFT_BUILD_DATE={}", date);
+    println!("cargo:rustc-env=TREECRAFT_REV={}", rev);
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") || std::env::var("CARGO_CFG_TARGET_ENV").as_deref() != Ok("msvc") {
         return;
     }

@@ -33,7 +33,7 @@ fn view_for(axis: usize, positive: bool) -> usize {
 
 /// A ball drawn the way a wire mode draws the tree (picture 40): 0 Scribed (the lit ball with thin
 /// lines), 1 WireShaded (the lit ball with bold dark wires), 2 Wireframe (light wires only).
-fn wire_ball(lit: &Texture2D, kind: usize, c: Vec2, rad: f32) {
+pub(crate) fn wire_ball(lit: &Texture2D, kind: usize, c: Vec2, rad: f32) {
     if kind < 2 {
         draw_texture_ex(lit, c.x - rad, c.y - rad, WHITE, DrawTextureParams { dest_size: Some(vec2(rad * 2.0, rad * 2.0)), ..Default::default() });
     } else {
@@ -516,6 +516,38 @@ impl App {
             ui.inp.l_pressed = false;
         }
         covered
+    }
+
+    /// The mesh preview's own Scribed, WireShaded and Wireframe balls (picture 97), right-aligned
+    /// at `right`: a click picks that look, a second click goes back to the plain texture.
+    /// Returns what they cover.
+    pub fn draw_mesh_view_balls(&mut self, ui: &mut Ui, right: f32, y: f32) -> Rect {
+        let balls = self.shading_balls();
+        let names = ["Scribed", "WireShaded", "Wireframe"];
+        let cell = 24.0;
+        let bw = cell * 3.0 + 4.0;
+        let b = Rect::new(right - bw - 4.0, y, bw, 22.0);
+        draw_round_rect(b, 4.0, C_PANEL2);
+        let m = ui.mouse();
+        for (k, name) in names.iter().enumerate() {
+            let cr = Rect::new(b.x + 2.0 + k as f32 * cell, b.y + 1.0, cell - 2.0, 20.0);
+            let on = self.mesh_view as usize == k + 1;
+            if on {
+                draw_round_rect(cr, 4.0, Color::new(0.30, 0.47, 0.78, 1.0));
+            } else if cr.contains(m) {
+                draw_round_rect(cr, 4.0, Color::new(1.0, 1.0, 1.0, 0.1));
+            }
+            wire_ball(&balls[0], k, vec2(cr.x + cr.w * 0.5, cr.y + 10.0), 8.0);
+            ui.record(&format!("btn:mesh.view.{}", name), cr);
+            if cr.contains(m) && !ui.blocked && ui.popup.is_none() {
+                ui.tooltip = Some(format!("{} (click again for the plain texture)", name));
+                if ui.inp.l_pressed {
+                    self.mesh_view = if on { 0 } else { k as u8 + 1 };
+                    ui.inp.l_pressed = false;
+                }
+            }
+        }
+        b
     }
 
     /// Render > Scribed, WireShaded and Wireframe as three balls (picture 40), left of `right`:

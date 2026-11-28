@@ -125,8 +125,48 @@ fn kind_name(k: Kind) -> &'static str {
 pub fn write(app: &App) -> String {
     let mut s = format!("{}\n", HEADER);
     for n in &app.nodes {
+        write_node(n, &mut s);
+        // a generator linked from an asset library (picture 107): where it comes from
+        if let Some(l) = app.links.get(&n.id) {
+            let _ = writeln!(s, "link={}|{}", esc(&l.path), l.src);
+        }
+    }
+    for m in &app.materials {
+        s.push_str("\n[material]\n");
+        write_material(m, &mut s);
+    }
+    for m in &app.meshes {
+        write_mesh(m, &mut s);
+    }
+    write_rest(app, &mut s);
+    s
+}
+
+/// An asset file (picture 107): a tree file holding only these generators, materials and meshes,
+/// with an [asset] section (name, description, author, tags ...). It opens as a tree too.
+pub fn write_asset(nodes: &[Node], materials: &[Material], meshes: &[LeafMesh], meta: &[(&str, String)]) -> String {
+    let mut s = format!("{}\n", HEADER);
+    for n in nodes {
+        write_node(n, &mut s);
+    }
+    for m in materials {
+        s.push_str("\n[material]\n");
+        write_material(m, &mut s);
+    }
+    for m in meshes {
+        write_mesh(m, &mut s);
+    }
+    s.push_str("\n[asset]\n");
+    for (k, v) in meta {
+        let _ = writeln!(s, "{}={}", k, esc(v));
+    }
+    s
+}
+
+fn write_node(n: &Node, s: &mut String) {
+    {
         let _ = writeln!(s, "\n[node]\nid={}\nkind={}\nname={}\nparent={}\npos={},{}\nhidden={}", n.id, kind_name(n.kind), esc(&n.name), n.parent.map(|p| p.to_string()).unwrap_or_default(), n.pos.x, n.pos.y, n.hidden);
-        put_params(&n.p, &mut s, "p.");
+        put_params(&n.p, s, "p.");
         for (k, v) in &n.p.extra {
             let _ = writeln!(s, "extra.{}={}", k, v);
         }
@@ -157,14 +197,25 @@ pub fn write(app: &App) -> String {
         for d in &n.p.drawn {
             let _ = writeln!(s, "drawn={}", d.iter().map(|p| format!("{},{},{}", p.x, p.y, p.z)).collect::<Vec<_>>().join(";"));
         }
+        // a container (picture 110): where its generators came from, and the generators
+        // themselves as one escaped block of [node] sections
+        if !n.p.source.is_empty() {
+            let _ = writeln!(s, "source={}", esc(&n.p.source));
+        }
+        if !n.p.contents.is_empty() {
+            let mut inner = String::new();
+            for c in &n.p.contents {
+                write_node(c, &mut inner);
+            }
+            let _ = writeln!(s, "contents={}", esc(&inner));
+        }
     }
-    for m in &app.materials {
-        s.push_str("\n[material]\n");
-        write_material(m, &mut s);
-    }
-    for m in &app.meshes {
+}
+
+fn write_mesh(m: &LeafMesh, s: &mut String) {
+    {
         s.push_str("\n[mesh]\n");
-        put_mesh(m, &mut s, "");
+        put_mesh(m, s, "");
         for (l, lod) in m.lods.iter().enumerate() {
             let _ = writeln!(s, "lod{}.file={}", l, esc(&lod.file));
             let _ = writeln!(s, "lod{}.outline={}", l, v2s(&lod.outline));
@@ -182,12 +233,16 @@ pub fn write(app: &App) -> String {
             }
         }
     }
+}
+
+/// Scene objects, cameras, groups, the view and window settings.
+fn write_rest(app: &App, s: &mut String) {
     for o in &app.scene {
         let _ = writeln!(s, "\n[scene]\nkind={}", o.kind.name());
-        put_scene(o, &mut s, "");
+        put_scene(o, s, "");
     }
     // custom cameras (picture 50)
-    crate::cameras::write(&app.cameras, &mut s);
+    crate::cameras::write(&app.cameras, s);
     // the node graph's group boxes and re-directors (picture 94)
     for g in &app.groups {
         let _ = writeln!(s, "\n[group]\nname={}\ncomment={}\ncolor={},{},{},{}\nrect={},{},{},{}", esc(&g.name), esc(&g.comment), g.color[0], g.color[1], g.color[2], g.color[3], g.min.x, g.min.y, g.max.x, g.max.y);
@@ -211,7 +266,6 @@ pub fn write(app: &App) -> String {
             let _ = writeln!(s, "{}={}", k, v);
         }
     }
-    s
 }
 
 fn write_material(m: &Material, s: &mut String) {
@@ -353,6 +407,10 @@ fn node_line(n: &mut Node, k: &str, v: &str) {
                 if k == "mats" { n.p.mat_list = list } else { n.p.ext_list = list }
             } else if k == "drawn" {
                 n.p.drawn.push(s2v3(v));
+            } else if k == "source" {
+                n.p.source = unesc(v);
+            } else if k == "contents" {
+                n.p.contents = parse_nodes(&unesc(v));
             }
         }
     }
@@ -379,8 +437,76 @@ pub fn parse_nodes(text: &str) -> Vec<Node> {
     nodes
 }
 
+/// Everything a tree file holds, read without touching the open tree (the asset library reads
+/// asset files this way, picture 107).
+pub struct TreeDoc {
+    pub nodes: Vec<Node>,
+    pub materials: Vec<Material>,
+    pub meshes: Vec<LeafMesh>,
+    pub scene: Vec<SceneObj>,
+    pub winp: std::collections::BTreeMap<String, f64>,
+    pub win_image: String,
+    pub cams: Vec<crate::cameras::ViewCam>,
+    pub show_height: bool,
+    pub groups: Vec<crate::app::NodeGroup>,
+    pub reroutes: std::collections::HashMap<u32, Vec2>,
+    /// Linked generators: (node id, asset file, the generator's id in that file).
+    pub links: Vec<(u32, String, u32)>,
+    /// The [asset] section: name, description, author, tags ...
+    #[allow(dead_code)]
+    pub asset: std::collections::BTreeMap<String, String>,
+}
+
 /// Read a tree file into the app (replacing the current tree).
 pub fn read(app: &mut App, text: &str) -> Result<(), String> {
+    let mut doc = parse(text)?;
+    // the other slots' pictures (Opacity, Normal ...) are read again from their files
+    load_slot_images(&mut doc.materials);
+    let TreeDoc { nodes, materials: mats, meshes, scene, winp, win_image, cams, show_height, groups, reroutes, links, .. } = doc;
+    app.links = links
+        .into_iter()
+        .filter_map(|(id, path, src)| {
+            let n = nodes.iter().find(|n| n.id == id)?;
+            Some((id, crate::assets::Link { path, src, base: n.p.clone() }))
+        })
+        .collect();
+    app.next_id = nodes.iter().map(|n| n.id).max().unwrap_or(0) + 1;
+    app.nodes = nodes;
+    app.materials = mats;
+    app.meshes = meshes;
+    app.scene = scene;
+    app.winp = winp;
+    app.show_height = show_height;
+    app.groups = groups;
+    app.group_sel = None;
+    app.reroutes = reroutes;
+    app.look_through(None);
+    app.cameras = cams;
+    app.set_win_image(&win_image);
+    app.scene_sel = None;
+    app.sel = Sel::None;
+    app.mat_cur = 0;
+    app.dirty = true;
+    Ok(())
+}
+
+/// A material's other slots' pictures (Opacity, Normal ...), read again from their files.
+pub fn load_slot_images(mats: &mut [Material]) {
+    for m in mats {
+        for (s, sl) in m.slots.iter_mut().enumerate() {
+            if s == 0 || sl.file.is_empty() {
+                continue;
+            }
+            if let Ok(img) = crate::textures::load_image_file(&sl.file) {
+                sl.image = Some(img);
+                crate::textures::refresh_slot(sl, s);
+            }
+        }
+    }
+}
+
+/// Read a tree file's text.
+pub fn parse(text: &str) -> Result<TreeDoc, String> {
     let mut lines = text.lines();
     if lines.next().map(|l| l.trim()) != Some(HEADER) {
         return Err("not a TreeCraft tree file".into());
@@ -396,6 +522,8 @@ pub fn read(app: &mut App, text: &str) -> Result<(), String> {
     let mut show_height = true;
     let mut groups: Vec<crate::app::NodeGroup> = vec![];
     let mut reroutes: std::collections::HashMap<u32, Vec2> = Default::default();
+    let mut links: Vec<(u32, String, u32)> = vec![];
+    let mut asset: std::collections::BTreeMap<String, String> = Default::default();
     let mut section = "";
     for line in lines {
         let line = line.trim_end_matches('\r');
@@ -427,6 +555,7 @@ pub fn read(app: &mut App, text: &str) -> Result<(), String> {
                     "group"
                 }
                 "[graph]" => "graph",
+                "[asset]" => "asset",
                 "[camera]" => {
                     cams.push(crate::cameras::blank());
                     "camera"
@@ -439,7 +568,16 @@ pub fn read(app: &mut App, text: &str) -> Result<(), String> {
         match section {
             "node" => {
                 let Some(n) = nodes.last_mut() else { continue };
+                if k == "link" {
+                    if let Some((p, src)) = v.rsplit_once('|') {
+                        links.push((n.id, unesc(p), src.parse().unwrap_or(0)));
+                    }
+                    continue;
+                }
                 node_line(n, k, v);
+            }
+            "asset" => {
+                asset.insert(k.to_string(), unesc(v));
             }
             "material" => {
                 let Some(m) = mats.last_mut() else { continue };
@@ -542,35 +680,8 @@ pub fn read(app: &mut App, text: &str) -> Result<(), String> {
     for m in &mut mats {
         m.dirty_base = true;
         m.dirty_tex = true;
-        // the other slots' pictures (Opacity, Normal ...) are read again from their files
-        for (s, sl) in m.slots.iter_mut().enumerate() {
-            if s == 0 || sl.file.is_empty() {
-                continue;
-            }
-            if let Ok(img) = crate::textures::load_image_file(&sl.file) {
-                sl.image = Some(img);
-                crate::textures::refresh_slot(sl, s);
-            }
-        }
     }
-    app.next_id = nodes.iter().map(|n| n.id).max().unwrap_or(0) + 1;
-    app.nodes = nodes;
-    app.materials = mats;
-    app.meshes = meshes;
-    app.scene = scene;
-    app.winp = winp;
-    app.show_height = show_height;
-    app.groups = groups;
-    app.group_sel = None;
-    app.reroutes = reroutes;
-    app.look_through(None);
-    app.cameras = cams;
-    app.set_win_image(&win_image);
-    app.scene_sel = None;
-    app.sel = Sel::None;
-    app.mat_cur = 0;
-    app.dirty = true;
-    Ok(())
+    Ok(TreeDoc { nodes, materials: mats, meshes, scene, winp, win_image, cams, show_height, groups, reroutes, links, asset })
 }
 
 #[cfg(test)]
@@ -610,6 +721,8 @@ impl App {
     }
 
     pub fn save_tree_to(&mut self, path: std::path::PathBuf) -> bool {
+        // a container being edited goes back into the tree first (picture 110)
+        self.leave_container_edit();
         match std::fs::write(&path, write(self)) {
             Ok(()) => {
                 self.set_status(&format!("Saved {}", path.display()));
@@ -629,6 +742,7 @@ impl App {
     /// "This tree has been modified, do you wish to save your changes?". Yes opens the save
     /// window; returns false when the person cancels (or the save is cancelled).
     pub fn confirm_discard(&mut self) -> bool {
+        self.leave_container_edit();
         if !self.is_modified() {
             return true;
         }
@@ -653,11 +767,8 @@ impl App {
 
     /// File > Open.
     pub fn open_tree(&mut self) {
-        if !self.confirm_discard() {
-            return;
-        }
-        let Some(path) = crate::prefs::file_dialog().set_title("Open tree").add_filter("TreeCraft model", &["tcm", "tctree"]).pick_file() else { return };
-        self.open_path(path);
+        // in a tab of its own (picture 110)
+        self.open_tree_tab();
     }
 
     /// Open a tree file (File > Recent files too).
@@ -686,6 +797,11 @@ impl App {
                 self.set_status(&format!("Opened {}", path.display()));
                 self.prefs.add_recent(&path.display().to_string());
                 self.tree_path = Some(path);
+                // linked generators take their settings from their library files again (picture 107)
+                if !self.links.is_empty() {
+                    self.refresh_links(false);
+                    self.undo_reset();
+                }
             }
             Err(e) => {
                 self.set_status(&format!("Couldn't open: {}", e));
@@ -706,6 +822,10 @@ impl App {
     /// says so in the status line and the console.
     pub fn autosave_tick(&mut self) {
         let now = get_time();
+        // not while a container's generators are shown (picture 110)
+        if self.edit.is_some() {
+            return;
+        }
         if !self.prefs.autosave || self.last_autosave == 0.0 {
             self.last_autosave = now;
             return;
@@ -727,6 +847,9 @@ impl App {
 
     /// Keep the tree as it is now, to recover next time.
     pub fn keep_session(&self) {
+        if self.edit.is_some() {
+            return;
+        }
         if let Some(p) = Self::session_path() {
             if let Some(d) = p.parent() {
                 let _ = std::fs::create_dir_all(d);

@@ -1,4 +1,7 @@
 mod app;
+mod assets;
+mod containers;
+mod scenetabs;
 mod cutout;
 mod gen;
 mod meshdialog;
@@ -97,7 +100,7 @@ use appmenu::menu_bar;
 
 fn keyboard(app: &mut App, ui: &Ui) {
     // no shortcuts while a menu is open or a name/text is being typed
-    if ui.popup.is_some() || app.mat_text_focus || app.mesh_editing || ui.editing() || app::renaming_node() || props::typing() {
+    if ui.popup.is_some() || app.mat_text_focus || app.mesh_editing || ui.editing() || app::renaming_node() || props::typing() || app.assets.typing() {
         return;
     }
     let i = &ui.inp;
@@ -106,6 +109,10 @@ fn keyboard(app: &mut App, ui: &Ui) {
         app.frame_tree();
     }
     // F10: Export material (the original's hot key; picture 53)
+    // Shift+F1: the Asset Browser (picture 107)
+    if i.key(KeyCode::F1) && i.shift {
+        app.assets.open = !app.assets.open;
+    }
     if i.key(KeyCode::F10) {
         app.open_material_export();
     }
@@ -166,8 +173,13 @@ fn keyboard(app: &mut App, ui: &Ui) {
     if i.ctrl && i.key(KeyCode::O) {
         app.open_tree();
     }
-    if i.ctrl && (i.key(KeyCode::N) || i.key(KeyCode::W)) {
+    if i.ctrl && i.key(KeyCode::N) {
         app.file_new();
+    }
+    // Ctrl+W closes the scene's tab (picture 110)
+    if i.ctrl && i.key(KeyCode::W) {
+        let k = app.tabs.cur;
+        app.close_tab(k);
     }
     // Ctrl+E: the Export tab (picture 68: mesh export moved there from the File menu)
     if i.ctrl && i.key(KeyCode::E) {
@@ -294,7 +306,7 @@ fn frame(app: &mut App, ui: &mut Ui, inp: Inp) -> bool {
     ui.sh = h;
     ui.begin(inp);
     // a modal dialog takes all input: panels behind it see an idle mouse and no keys
-    let dialog_input = if app.mesh_dialog.is_some() || app.mat_dialog.is_some() || app.cutout.is_some() || app.prefs_open || app.curve_takes_input(ui.inp.mx, ui.inp.my) || app.var_takes_input(ui.inp.mx, ui.inp.my) || app.welcome_takes_input() || app.material_export_takes_input() || colorwheel::takes_input(ui.inp.mx, ui.inp.my) || app.map_edit_takes_input(ui.inp.mx, ui.inp.my) {
+    let dialog_input = if app.mesh_dialog.is_some() || app.mat_dialog.is_some() || app.cutout.is_some() || app.prefs_open || app.curve_takes_input(ui.inp.mx, ui.inp.my) || app.var_takes_input(ui.inp.mx, ui.inp.my) || app.welcome_takes_input() || app.asset_takes_input(ui.inp.mx, ui.inp.my) || app.material_export_takes_input() || colorwheel::takes_input(ui.inp.mx, ui.inp.my) || app.map_edit_takes_input(ui.inp.mx, ui.inp.my) {
         let real = ui.inp.clone();
         ui.inp = Inp { mx: real.mx, my: real.my, ..Default::default() };
         ui.blocked = true;
@@ -373,6 +385,8 @@ fn frame(app: &mut App, ui: &mut Ui, inp: Inp) -> bool {
         }
     }    app.render_mesh_preview();
     app.render_camera_preview();
+    // the Asset Browser's pictures, one per frame (picture 107)
+    app.render_asset_previews();
     // TM_EXPORT=1: the Export tab shown; TM_EXPORT_DIR=<folder>: tree.fbx, tree.obj and tree.xml
     // written there once the tree is built, with log.txt (picture 68, for checking)
     {
@@ -418,9 +432,26 @@ fn frame(app: &mut App, ui: &mut Ui, inp: Inp) -> bool {
     app.draw_panes_overlay(ui, &panes);
 
     let quit = menu_bar(app, ui, w);
+    // the scene tabs in the menu bar row, from the viewport's left edge (picture 110)
+    {
+        let x0 = if bars { lay.view.x.max(330.0) } else { 330.0 };
+        app.draw_scene_tabs(ui, x0, w - 8.0);
+    }
     if bars {
-        props::draw_panel(app, ui, lay.left);
+        // a picked container shows only its transforms (picture 110)
+        if app.selected_container().is_some() {
+            app.draw_container_panel(ui, lay.left);
+        } else {
+            props::draw_panel(app, ui, lay.left);
+        }
+        // a linked generator's note and Make local (picture 107)
+        app.draw_link_banner(ui, lay.left);
+        // a double-click on a container opens its tab (picture 110)
+        app.container_graph_input(ui);
+        app.gen_body = Rect::new(0.0, 0.0, 0.0, 0.0);
         app.draw_dock(ui, lay.dock);
+        app.draw_link_badges();
+        app.draw_container_marks(ui);
     }
     // a Render photo hides the viewport's own controls for its picture
     if !app.shot_queue.first().map_or(false, |s| s.2) {
@@ -449,14 +480,20 @@ fn frame(app: &mut App, ui: &mut Ui, inp: Inp) -> bool {
     app.draw_prefs_window(ui);
     app.draw_curve_window(ui);
     app.draw_variance_window(ui);
+    // the Asset Browser and Save as Asset (picture 107)
+    app.draw_asset_browser(ui);
+    app.draw_save_asset(ui);
     // Edit Map (picture 74), then the colour wheel a swatch opened, over everything
     app.draw_map_edit(ui);
     colorwheel::draw_open(ui, &mut app.prefs.recent_colors);
     app.draw_welcome(ui);
+    app.draw_about(ui);
     // File > Export material (F10; picture 53)
     app.draw_material_export(ui);
     // undo history: keep the state after each finished edit (outside the modal windows)
     let idle = !ui.inp.l_down && app.node_drag.is_none() && ui.active == 0 && app.cutout.is_none() && app.mesh_dialog.is_none() && app.mat_dialog.is_none() && !app.prefs_open && app.curve_drag.is_none() && !app.var_cohesion_drag && app.welcome.is_none();
+    // linked generators keep their library settings (picture 107)
+    app.enforce_links();
     app.undo_track(idle);
     // TM_ICONS=1: every node icon large, for checking pictures (picture 66)
     if std::env::var("TM_ICONS").as_deref() == Ok("1") {
@@ -835,6 +872,10 @@ async fn main() {
             app.reroutes.insert(last.0, (last.1 + p.pos) * 0.5 + vec2(90.0, 0.0));
         }
     }
+    // TM_MESHVIEW=<0..3>: the mesh preview's look (picture 98 pictures)
+    if let Some(v) = std::env::var("TM_MESHVIEW").ok().and_then(|s| s.parse::<u8>().ok()) {
+        app.mesh_view = v.min(3);
+    }
     if let Ok(name) = std::env::var("TM_HIDE") {
         if let Some(n) = app.nodes.iter_mut().find(|n| n.name == name) {
             n.hidden = true;
@@ -1103,6 +1144,8 @@ async fn main() {
                 ed.test_transform_tool(&t);
             }
         }
+    } else if std::env::var("TM_DIALOG").as_deref() == Ok("about") {
+        app.about = Some(get_time());
     } else if std::env::var("TM_DIALOG").as_deref() == Ok("mat") {
         app.open_material_dialog(screen_width() / ui_factor(), screen_height() / ui_factor());
     } else if std::env::var("TM_DIALOG").is_ok() {
@@ -1131,7 +1174,7 @@ async fn main() {
         if !maximized {
             maximized = winstate::maximize();
         }
-        if interactive && is_quit_requested() && app.confirm_discard() {
+        if interactive && is_quit_requested() && app.confirm_discard_all() {
             winstate::remember(&mut app.prefs);
             app.keep_session();
             break;
@@ -1154,7 +1197,7 @@ async fn main() {
             }
             None => real.read(scale),
         };
-        if !frame(&mut app, &mut ui, inp) && (!interactive || app.confirm_discard()) {
+        if !frame(&mut app, &mut ui, inp) && (!interactive || app.confirm_discard_all()) {
             if interactive {
                 winstate::remember(&mut app.prefs);
             app.keep_session();
@@ -1162,6 +1205,7 @@ async fn main() {
             break;
         }
         frames += 1;
+        assets::test_hook(&mut app, frames);
         if !app.shot_queue.is_empty() {
             let (path, _, _) = app.shot_queue.remove(0);
             if !path.as_os_str().is_empty() {

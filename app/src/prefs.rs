@@ -65,7 +65,7 @@ pub const BG_STYLES: [&str; 2] = ["Dark gradient (TreeCraft)", "Sky and ground (
 /// (Lighting moved to the Properties panel, picture 43, so the viewport stays in view.)
 /// (The Node Editor's settings live under Themes > Node Editor, picture 44.)
 /// The original's own tabs follow (General, Tree Window, Property Bar, Render, Data; picture 45).
-pub const PAGES: [&str; 9] = ["Themes", "Viewport", "Wind", "Global", "General", "Tree Window", "Property Bar", "Render", "Data"];
+pub const PAGES: [&str; 10] = ["Themes", "Viewport", "Wind", "Global", "General", "Tree Window", "Property Bar", "Render", "Data", "Asset Libraries"];
 
 /// The original's preference choices (its dialog's texts, fn 0x140047920; picture 45).
 pub const HIDE_SEL_CHOICES: [&str; 3] = ["Always", "When wind is on", "Never"];
@@ -169,6 +169,10 @@ pub struct Prefs {
     pub shadow_aa: usize,
     pub max_tex: usize,
     pub flip_back: bool,
+    /// Asset Libraries (picture 107): folders of .tcm files the Asset Browser shows.
+    pub asset_libs: Vec<crate::assets::AssetLib>,
+    /// Which library the page has picked.
+    pub asset_lib_sel: usize,
 }
 
 pub const SEL_MODES: [&str; 3] = ["Solid fill", "Outline", "Both"];
@@ -255,6 +259,8 @@ impl Prefs {
             shadow_aa: 2,
             max_tex: 2,
             flip_back: true,
+            asset_libs: vec![crate::assets::AssetLib::user_default()],
+            asset_lib_sel: 0,
         }
     }
 
@@ -291,6 +297,17 @@ impl Prefs {
                 }
                 if cols.len() == VIEWPORT_COLORS.len() {
                     p.presets.push((name.to_string(), cols));
+                }
+                continue;
+            }
+            // the asset libraries as saved (a count first, so an emptied list stays empty)
+            if k == "asset_lib_count" {
+                p.asset_libs.clear();
+                continue;
+            }
+            if k == "asset_lib" {
+                if let Some(l) = crate::assets::AssetLib::from_line(v) {
+                    p.asset_libs.push(l);
                 }
                 continue;
             }
@@ -431,6 +448,10 @@ impl Prefs {
         s.push_str(&format!("msaa={}\nshadow_aa={}\nmax_tex={}\nflip_back={}\n", self.msaa, self.shadow_aa, self.max_tex, self.flip_back));
         for c in &self.recent_colors {
             s.push_str(&format!("recent_color={},{},{}\n", c[0], c[1], c[2]));
+        }
+        s.push_str(&format!("asset_lib_count={}\n", self.asset_libs.len()));
+        for l in &self.asset_libs {
+            s.push_str(&format!("asset_lib={}\n", l.to_line()));
         }
         let _ = std::fs::write(path, s);
     }
@@ -579,6 +600,7 @@ impl App {
             6 => self.prefs_property_bar(ui, page),
             7 => self.prefs_render(ui, page),
             8 => self.prefs_data(ui, page),
+            9 => self.prefs_asset_libraries(ui, page),
             _ => self.prefs_global(ui, page),
         }
         if before != (self.prefs.colors.clone(), self.prefs.bg_brightness, self.prefs.presets.len()) || opts_before != self.prefs_opts_sig() {

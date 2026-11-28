@@ -150,6 +150,14 @@ pub struct CutoutEditor {
     last_mouse: Vec2,
     /// Where the colour brush was last frame (it paints along the stroke).
     paint_prev: Option<Vec2>,
+    /// The export format picked in the left column: 0 FBX, 1 OBJ, 2 XML (picture 95).
+    export_kind: usize,
+    /// How far the mesh list is scrolled.
+    list_scroll: f32,
+    /// Re-generate's variant number for the open mesh (picture 99).
+    pub variant: i32,
+    /// A mesh name being typed in the list: (mesh, text, first key replaces it) (picture 100).
+    renaming: Option<(usize, String, bool)>,
 }
 
 impl CutoutEditor {
@@ -259,6 +267,10 @@ impl App {
             view_pan: Vec2::ZERO,
             last_mouse: Vec2::ZERO,
             paint_prev: None,
+            export_kind: self.cutout_export_kind,
+            list_scroll: 0.0,
+            variant: 0,
+            renaming: None,
         };
         ed.load_level(target);
         self.cutout = Some(ed);
@@ -279,10 +291,17 @@ impl App {
         draw_rectangle(0.0, 0.0, sw, sh, Color::new(0.0, 0.0, 0.0, 0.45));
         // move by the title bar, resize by the corner grip, double-click the title to fill the app
         let full = Rect::new(0.0, 0.0, sw, sh);
-        let mut r = ed.rect.unwrap_or(Rect::new(24.0, 20.0, sw - 48.0, sh - 40.0));
+        // (picture 100: it opens at about 70% of the app's room, centred)
+        let def_rect = {
+            let w = ((sw - 48.0) * 0.7).max(820.0f32.min(sw));
+            let h = ((sh - 40.0) * 0.7).max(560.0f32.min(sh));
+            Rect::new((sw - w) * 0.5, (sh - h) * 0.5, w, h)
+        };
+        let mut r = ed.rect.unwrap_or(def_rect);
         let m = ui.mouse();
         let grip = Rect::new(r.x + r.w - 18.0, r.y + r.h - 18.0, 18.0, 18.0);
-        let title_bar = Rect::new(r.x, r.y, r.w, 24.0);
+        // (picture 97: a taller title bar, easier to catch for moving)
+        let title_bar = Rect::new(r.x, r.y, r.w, 30.0);
         // which edges a press here would drag (1 left, 2 right, 4 top, 8 bottom): the four corners
         // (18 px) and the four sides (5 px)
         let edges = |m: Vec2| -> u8 {
@@ -314,7 +333,7 @@ impl App {
                 ui.active = hid("cutout.window");
             } else if title_bar.contains(m) {
                 if ui.inp.l_double {
-                    let def = Rect::new(24.0, 20.0, sw - 48.0, sh - 40.0);
+                    let def = def_rect;
                     r = if (r.w - full.w).abs() < 1.0 && (r.h - full.h).abs() < 1.0 { def } else { full };
                 } else {
                     ed.win_drag = Some((m, r, 0));
@@ -357,12 +376,28 @@ impl App {
         r.y = r.y.clamp(0.0, sh - 24.0);
         ed.rect = Some(r);
         self.cutout_rect = Some(r);
-        draw_rectangle(r.x + 4.0, r.y + 5.0, r.w, r.h, Color::new(0.0, 0.0, 0.0, 0.35));
+        // picture 97: the window stands apart from the app behind it: a deep shadow, a blue-grey
+        // tool area under a darker title bar, and an accent frame (resize from any side)
+        draw_rectangle(r.x + 6.0, r.y + 8.0, r.w, r.h, Color::new(0.0, 0.0, 0.0, 0.45));
         draw_rectangle(r.x, r.y, r.w, r.h, C_PANEL);
-        draw_rectangle_lines(r.x, r.y, r.w, r.h, 1.0, C_LINE);
-        draw_rectangle(r.x, r.y, r.w, 24.0, C_PANEL2);
-        let title = format!("Edit Cutout - {}", ed.name);
-        ui.text_center(&title, Rect::new(r.x, r.y, r.w, 24.0), 13.0, C_TEXT);
+        draw_rectangle(r.x, r.y + 30.0, r.w, 108.0, Color::new(0.135, 0.155, 0.195, 1.0));
+        draw_rectangle(r.x, r.y + 137.0, r.w, 1.0, Color::new(1.0, 1.0, 1.0, 0.08));
+        draw_rectangle_lines(r.x - 1.0, r.y - 1.0, r.w + 2.0, r.h + 2.0, 2.0, Color::new(0.33, 0.50, 0.82, 0.95));
+        // the title bar (picture 95): a darker band with a leaf mark, the window's name and the
+        // mesh's name in the accent colour
+        draw_rectangle(r.x, r.y, r.w, 30.0, Color::new(0.07, 0.08, 0.10, 1.0));
+        draw_rectangle(r.x, r.y, r.w, 15.0, Color::new(1.0, 1.0, 1.0, 0.03));
+        draw_rectangle(r.x, r.y + 29.0, r.w, 1.0, Color::new(C_ACCENT.r, C_ACCENT.g, C_ACCENT.b, 0.9));
+        let t1 = "Edit Cutout";
+        let t2 = format!("  \u{2022}  {}", ed.name);
+        let (w1, w2) = (ui.text_w(t1, 13.5), ui.text_w(&t2, 13.5));
+        let tx = r.x + (r.w - w1 - w2 - 20.0) * 0.5;
+        let lc = vec2(tx + 6.0, r.y + 15.0);
+        draw_triangle(lc + vec2(0.0, -7.0), lc + vec2(5.0, 1.0), lc + vec2(-5.0, 1.0), Color::new(0.45, 0.78, 0.40, 1.0));
+        draw_circle(lc.x, lc.y + 1.5, 4.6, Color::new(0.45, 0.78, 0.40, 1.0));
+        draw_line(lc.x, lc.y - 4.0, lc.x, lc.y + 7.0, 1.0, Color::new(0.2, 0.35, 0.18, 1.0));
+        ui.text(t1, tx + 20.0, r.y + 7.5, 13.5, WHITE);
+        ui.text(&t2, tx + 20.0 + w1, r.y + 7.5, 13.5, Color::new(0.55, 0.75, 1.0, 1.0));
         ui.record("cutout.window", r);
         if title_bar.contains(m) && ed.win_drag.is_none() && hover_edges == 0 {
             ui.tooltip = Some("Drag to move • double-click to fill the TreeCraft window • drag any corner or side to resize".into());
@@ -396,7 +431,7 @@ impl App {
         }
 
         // ---- tool bar
-        let ty = r.y + 30.0;
+        let ty = r.y + 38.0;
         let th = 92.0;
         let mut x = r.x + 8.0;
         // Points
@@ -404,7 +439,7 @@ impl App {
         tool(ui, &mut ed.tool, Tool::AddPoints, Rect::new(x + 6.0, ty + 16.0, 32.0, 24.0), "cut.padd", "+", "Add/Move points");
         tool(ui, &mut ed.tool, Tool::RemovePoints, Rect::new(x + 40.0, ty + 16.0, 32.0, 24.0), "cut.prem", "x", "Remove points");
         let rb = Rect::new(x + 74.0, ty + 16.0, 32.0, 24.0);
-        if ui.button("cut.preset", rb, "R") && confirm("Reset Points", "Are you sure you wish to reset the points?\nThis cannot be undone") {
+        if icon_button(ui, "cut.preset", rb, "reset", false) && confirm("Reset Points", "Are you sure you wish to reset the points?\nThis cannot be undone") {
             // fn 0x1402f7c90: asks first, resets, then switches to Add/Move points
             ed.outline.clear(); // back to a clean slate
             ed.colors.clear();
@@ -418,7 +453,7 @@ impl App {
         tool(ui, &mut ed.tool, Tool::AddAnchors, Rect::new(x + 6.0, ty + 64.0, 32.0, 24.0), "cut.aadd", "+", "Add/Move anchors (green points where leaf generators under this mesh's generator spawn)");
         tool(ui, &mut ed.tool, Tool::RemoveAnchors, Rect::new(x + 40.0, ty + 64.0, 32.0, 24.0), "cut.arem", "x", "Remove anchors");
         let ab = Rect::new(x + 74.0, ty + 64.0, 32.0, 24.0);
-        if ui.button("cut.areset", ab, "R") && confirm("Reset Anchors", "Are you sure you wish to reset the Anchors?\nThis cannot be undone") {
+        if icon_button(ui, "cut.areset", ab, "reset", false) && confirm("Reset Anchors", "Are you sure you wish to reset the Anchors?\nThis cannot be undone") {
             // fn 0x1402f8270: asks first, resets, then switches to Add/Move anchors
             // the green anchors go; the pivot stays where it is
             ed.anchors.truncate(1);
@@ -449,7 +484,7 @@ impl App {
         }
         tip(ui, sw, "Paint colour (click to choose)");
         let cb = Rect::new(x + 74.0, ty + 64.0, 32.0, 24.0);
-        if ui.button("cut.colorreset", cb, "R") && confirm("Reset Color", "Are you sure you wish to reset the color?\nThis cannot be undone") {
+        if icon_button(ui, "cut.colorreset", cb, "reset", false) && confirm("Reset Color", "Are you sure you wish to reset the color?\nThis cannot be undone") {
             // ResetColor (fn 0x1402f8040): asks first, resets every colour, then switches to painting
             // fn 0x1402fd070 fills every colour with the canvas's current paint colour (+0x124,
             // the value the brush uses in fn 0x140300880)
@@ -460,16 +495,47 @@ impl App {
         tip(ui, cb, "Reset colour (every point takes the swatch colour)");
         x += 120.0;
         // Material
-        let opt_w = 300.0;
-        let anc_w = 220.0;
+        // (picture 97: Pivot narrower, Options wider; picture 100: the borders between Material,
+        // Pivot and Options drag left and right, Material taking what's left)
+        let room = r.x + r.w - 8.0 - x;
+        let opt_w = self.cutout_opt_w.clamp(220.0, (room - 160.0 - 150.0 - 16.0).max(220.0));
+        let anc_w = self.cutout_anc_w.clamp(150.0, (room - 160.0 - opt_w - 16.0).max(150.0));
         let mat_w = (r.x + r.w - 8.0 - opt_w - 8.0 - anc_w - 8.0 - x).max(160.0);
+        for (k, bx) in [(0u8, x + mat_w + 4.0), (1, r.x + r.w - 8.0 - opt_w - 4.0)] {
+            let hz = Rect::new(bx - 3.0, ty, 6.0, th);
+            let id = hid(if k == 0 { "cutout.matsplit" } else { "cutout.optsplit" });
+            let hot = hz.contains(m);
+            let dragging = ui.active == id;
+            if hot && ui.inp.l_pressed && ui.active == 0 && ui.popup.is_none() {
+                ui.active = id;
+                ui.inp.l_pressed = false;
+            }
+            if dragging {
+                if ui.inp.l_down {
+                    if k == 0 {
+                        // Material | Pivot: Pivot's left edge follows
+                        self.cutout_anc_w = (r.x + r.w - 8.0 - opt_w - 8.0 - m.x - 4.0).clamp(150.0, (room - 160.0 - opt_w - 16.0).max(150.0));
+                    } else {
+                        // Pivot | Options: Options' left edge follows, Pivot keeps its width
+                        self.cutout_opt_w = (r.x + r.w - 8.0 - m.x - 4.0).clamp(220.0, (room - 160.0 - anc_w - 16.0).max(220.0));
+                    }
+                } else {
+                    ui.active = 0;
+                }
+            }
+            if hot || dragging {
+                draw_rectangle(bx - 1.0, ty + 6.0, 2.0, th - 12.0, Color::new(C_ACCENT.r, C_ACCENT.g, C_ACCENT.b, if dragging { 0.95 } else { 0.6 }));
+                ui.tooltip = Some("Drag to change the widths".into());
+            }
+            ui.record(if k == 0 { "cutout.matsplit" } else { "cutout.optsplit" }, hz);
+        }
         // Pivot / Anchor: position and angle of the picked one (the pivot's angle is Options > Angle)
         let gx = x + mat_w + 8.0;
         ed.sel_anchor = ed.sel_anchor.min(ed.anchors.len() - 1);
         let k = ed.sel_anchor;
         group(ui, Rect::new(gx, ty, anc_w, th), if k == 0 { "Pivot" } else { "Anchor" });
         let label = if k == 0 { "Pivot (where the leaf attaches)".to_string() } else { format!("Anchor {} (green)", k) };
-        ui.text(&label, gx + 8.0, ty + 16.0, 11.5, C_TEXT_DIM);
+        ui.text_fit(&label, gx + 8.0, ty + 16.0, anc_w - 16.0, 11.5, C_TEXT_DIM);
         ui.text("X", gx + 8.0, ty + 36.0, 12.0, C_TEXT_DIM);
         ui.slider("cut.ax", Rect::new(gx + 52.0, ty + 34.0, anc_w - 60.0, 17.0), &mut ed.anchors[k].x, 0.0, 1.0, 3);
         ui.text("Y", gx + 8.0, ty + 55.0, 12.0, C_TEXT_DIM);
@@ -523,7 +589,383 @@ impl App {
         let body_y = ty + th + 8.0;
         let bottom = r.y + r.h - 44.0;
         let col_w = 300.0;
-        let cv_area = Rect::new(r.x + 8.0, body_y, r.w - 24.0 - col_w, bottom - body_y);
+        // the left column (picture 95): the meshes to edit, and Export
+        // (picture 99: the column's width follows its right edge, dragged)
+        let side_w = self.cutout_side_w.clamp(170.0, (r.w * 0.4).max(170.0));
+        let side = Rect::new(r.x + 8.0, body_y, side_w, bottom - body_y);
+        let cv_area = Rect::new(side.x + side_w + 8.0, body_y, r.w - 32.0 - col_w - side_w, bottom - body_y);
+        {
+            let edge = Rect::new(side.x + side.w + 1.0, side.y, 6.0, side.h);
+            let hot = edge.contains(m);
+            let dragging = ui.active == hid("cutout.sidew");
+            if hot && ui.inp.l_pressed && ui.active == 0 && ui.popup.is_none() {
+                ui.active = hid("cutout.sidew");
+                ui.inp.l_pressed = false;
+            }
+            if dragging {
+                if ui.inp.l_down {
+                    self.cutout_side_w = (m.x - side.x - 3.0).clamp(170.0, (r.w * 0.4).max(170.0));
+                } else {
+                    ui.active = 0;
+                }
+            }
+            if hot || dragging {
+                draw_rectangle(edge.x + 2.0, edge.y, 2.0, edge.h, Color::new(C_ACCENT.r, C_ACCENT.g, C_ACCENT.b, if dragging { 0.9 } else { 0.55 }));
+                ui.tooltip = Some("Drag to make the column wider or narrower".into());
+            }
+            ui.record("cutout.sidew", edge);
+        }
+        let mut switch_to: Option<usize> = None;
+        let mut delete_req: Option<usize> = None;
+        let mut rename_start: Option<(usize, Rect)> = None;
+        let mut rename_rect: Option<Rect> = None;
+        {
+            // two dividers (pictures 96, 99): Meshes | Auto cutout, and Auto cutout | Export, each
+            // dragged up or down
+            let min_auto = 260.0;
+            let min_exp = 110.0;
+            let room = (side.h - 120.0 - 16.0).max(min_auto + min_exp);
+            let exp_h = self.cutout_exp_h.clamp(min_exp, room - min_auto);
+            let auto_h = self.cutout_auto_h.clamp(min_auto, room - exp_h);
+            let lc = Rect::new(side.x, side.y, side.w, side.h - exp_h - 8.0 - auto_h - 8.0);
+            for (k, dy) in [(0u8, lc.y + lc.h), (1, lc.y + lc.h + 8.0 + auto_h)] {
+                let div = Rect::new(side.x, dy, side.w, 8.0);
+                let id = hid(if k == 0 { "cutout.split" } else { "cutout.split2" });
+                let hot = div.contains(m);
+                let dragging = ui.active == id;
+                if hot && ui.inp.l_pressed && ui.active == 0 && ui.popup.is_none() {
+                    ui.active = id;
+                    ui.inp.l_pressed = false;
+                }
+                if dragging {
+                    if ui.inp.l_down {
+                        let below = side.y + side.h - m.y - 4.0;
+                        if k == 0 {
+                            // the top of Auto cutout: Meshes grows or shrinks
+                            self.cutout_auto_h = (below - exp_h - 8.0).clamp(min_auto, room - exp_h);
+                        } else {
+                            // between Auto cutout and Export: they share their room
+                            let total = auto_h + exp_h;
+                            let e = below.clamp(min_exp, total - min_auto);
+                            self.cutout_exp_h = e;
+                            self.cutout_auto_h = total - e;
+                        }
+                    } else {
+                        ui.active = 0;
+                    }
+                }
+                let gc = Color::new(1.0, 1.0, 1.0, if hot || dragging { 0.55 } else { 0.18 });
+                let cx = div.x + div.w * 0.5;
+                for j in -1..=1 {
+                    draw_circle(cx + j as f32 * 7.0, div.y + 4.0, 1.6, gc);
+                }
+                if hot || dragging {
+                    draw_line(div.x + 10.0, div.y + 4.0, cx - 12.0, div.y + 4.0, 1.0, gc);
+                    draw_line(cx + 12.0, div.y + 4.0, div.x + div.w - 10.0, div.y + 4.0, 1.0, gc);
+                    ui.tooltip = Some(if k == 0 { "Drag to share the room between Meshes and Auto cutout".into() } else { "Drag to share the room between Auto cutout and Export".into() });
+                }
+                ui.record(if k == 0 { "cutout.split" } else { "cutout.split2" }, div);
+            }
+            group(ui, lc, "Meshes");
+            let row_h = 24.0;
+            let list = Rect::new(lc.x + 6.0, lc.y + 18.0, lc.w - 12.0, lc.h - 18.0 - 34.0);
+            let total = self.meshes.len() as f32 * row_h;
+            if list.contains(m) && ui.inp.wheel != 0.0 {
+                ed.list_scroll = (ed.list_scroll - ui.inp.wheel * row_h * 2.0).clamp(0.0, (total - list.h).max(0.0));
+            }
+            ui.set_clip(Some(list));
+            for (i, mesh) in self.meshes.iter().enumerate() {
+                let rr = Rect::new(list.x, list.y + i as f32 * row_h - ed.list_scroll, list.w, row_h - 2.0);
+                if rr.y + rr.h < list.y || rr.y > list.y + list.h {
+                    continue;
+                }
+                let cur = i == ed.mesh;
+                let hot = rr.contains(m) && list.contains(m);
+                draw_round_rect(rr, 5.0, if cur { Color::new(C_ACCENT.r, C_ACCENT.g, C_ACCENT.b, 0.85) } else if hot { Color::new(1.0, 1.0, 1.0, 0.08) } else { Color::new(0.0, 0.0, 0.0, 0.0) });
+                // a small leaf mark, then the name and its point count
+                let lc2 = vec2(rr.x + 11.0, rr.y + rr.h * 0.5);
+                draw_circle(lc2.x, lc2.y, 4.5, if cur { WHITE } else { Color::new(0.45, 0.78, 0.40, 1.0) });
+                ui.text_fit(&mesh.name, rr.x + 22.0, rr.y + 4.0, rr.w - 60.0, 12.5, if cur { WHITE } else { C_TEXT });
+                // (picture 96: the one open shows the canvas's points; others their fullest
+                // level, or "mesh" for one made of loaded geometry)
+                let pts = if cur { ed.outline.len() } else { mesh.lods.iter().map(|l| l.outline.len()).max().unwrap_or(0) };
+                let geom = mesh.lods.iter().any(|l| l.geom.is_some());
+                let info = if pts >= 3 { format!("{} pts", pts) } else if geom { "mesh".into() } else { "empty".into() };
+                // picture 99: a small delete button on the row under the mouse (and the open one)
+                let show_x = hot || cur;
+                let xb = Rect::new(rr.x + rr.w - 20.0, rr.y + 3.0, 16.0, 16.0);
+                let iw = ui.text_w(&info, 10.5);
+                ui.text(&info, rr.x + rr.w - iw - if show_x { 26.0 } else { 6.0 }, rr.y + 6.0, 10.5, if cur { Color::new(1.0, 1.0, 1.0, 0.8) } else { C_TEXT_FAINT });
+                ui.record(&format!("cut.mesh.{}", mesh.name), rr);
+                if show_x {
+                    let xh = xb.contains(m) && list.contains(m);
+                    draw_round_rect(xb, 4.0, if xh { Color::new(0.85, 0.25, 0.25, 1.0) } else { Color::new(0.0, 0.0, 0.0, 0.25) });
+                    let (cx, cy, s) = (xb.x + 8.0, xb.y + 8.0, 3.5);
+                    draw_line(cx - s, cy - s, cx + s, cy + s, 1.5, WHITE);
+                    draw_line(cx - s, cy + s, cx + s, cy - s, 1.5, WHITE);
+                    ui.record(&format!("btn:cut.delmesh.{}", mesh.name), xb);
+                    if xh {
+                        ui.tooltip = Some(format!("Delete {}", mesh.name));
+                        if ui.inp.l_pressed && ui.popup.is_none() {
+                            ui.inp.l_pressed = false;
+                            if confirm("Delete Mesh", &format!("Delete the mesh \"{}\"?\nLeaf generators using it lose their mesh.\nThis cannot be undone.", mesh.name)) {
+                                delete_req = Some(i);
+                            }
+                        }
+                    }
+                }
+                // picture 100: a double-click on the name types a new one (the text starts picked)
+                if hot && ui.inp.l_double && ui.popup.is_none() && !xb.contains(m) {
+                    rename_start = Some((i, rr));
+                }
+                if ed.renaming.as_ref().map_or(false, |r| r.0 == i) {
+                    rename_rect = Some(Rect::new(rr.x + 20.0, rr.y + 1.0, rr.w - 46.0, rr.h - 2.0));
+                }
+                if hot && ui.inp.l_pressed && !cur && ui.popup.is_none() {
+                    switch_to = Some(i);
+                    ui.inp.l_pressed = false;
+                }
+                if hot && !cur {
+                    ui.tooltip = Some(format!("Edit {} (the changes to {} are kept)", mesh.name, ed.name));
+                }
+            }
+            ui.set_clip(None);
+            if let Some((i, _)) = rename_start {
+                if ed.renaming.is_none() {
+                    ed.renaming = Some((i, self.meshes[i].name.clone(), true));
+                    switch_to = None;
+                }
+            }
+            // the name being typed: Enter or a click elsewhere keeps it, Escape keeps the old one
+            if let (Some((i, mut buf, mut all)), Some(er)) = (ed.renaming.clone(), rename_rect) {
+                for ch in ui.inp.chars.clone() {
+                    if !ch.is_control() {
+                        if all {
+                            buf.clear();
+                            all = false;
+                        }
+                        buf.push(ch);
+                    }
+                }
+                if ui.inp.key(KeyCode::Backspace) {
+                    if all {
+                        buf.clear();
+                        all = false;
+                    } else {
+                        buf.pop();
+                    }
+                }
+                let done = ui.inp.key(KeyCode::Enter) || ui.inp.key(KeyCode::KpEnter) || (ui.inp.l_pressed && !er.contains(m) && rename_start.is_none());
+                if ui.inp.key(KeyCode::Escape) {
+                    ed.renaming = None;
+                } else if done {
+                    ed.renaming = None;
+                    let name = buf.trim().to_string();
+                    if !name.is_empty() && i < self.meshes.len() && self.meshes[i].name != name {
+                        let others: Vec<String> = self.meshes.iter().enumerate().filter(|(k, _)| *k != i).map(|(_, m)| m.name.clone()).collect();
+                        let name = crate::meshdialog::unique_name_in(&others, &name);
+                        self.meshes[i].name = name.clone();
+                        if i == ed.mesh {
+                            ed.name = name;
+                        }
+                        self.dirty = true;
+                    }
+                } else {
+                    ed.renaming = Some((i, buf.clone(), all));
+                }
+                ui.inp.chars.clear();
+                ui.inp.keys.clear();
+                draw_round_rect(er, 4.0, Color::new(0.08, 0.09, 0.11, 0.98));
+                draw_round_rect_lines(er, 4.0, 1.5, C_ACCENT);
+                if all {
+                    draw_rectangle(er.x + 4.0, er.y + 3.0, ui.text_w(&buf, 12.5).min(er.w - 8.0), er.h - 6.0, Color::new(0.30, 0.47, 0.78, 0.9));
+                }
+                ui.text_fit(&buf, er.x + 5.0, er.y + (er.h - 12.5) * 0.5 - 1.0, er.w - 10.0, 12.5, WHITE);
+                if !all && (get_time() * 2.0) as i64 % 2 == 0 {
+                    let cx = er.x + 5.0 + ui.text_w(&buf, 12.5).min(er.w - 10.0) + 1.0;
+                    draw_line(cx, er.y + 3.0, cx, er.y + er.h - 3.0, 1.2, WHITE);
+                }
+            } else if ed.renaming.is_some() && rename_rect.is_none() && rename_start.is_none() {
+                // scrolled out of sight: stop typing (picture 102: not in the frame it starts, when
+                // its box isn't placed yet; that cancelled every rename at once)
+                ed.renaming = None;
+            }
+            let nb = Rect::new(lc.x + 6.0, lc.y + lc.h - 30.0, lc.w - 12.0, 24.0);
+            if crate::app::pill_button(ui, "cut.newmesh", nb, "New mesh", 0, false) && ui.popup.is_none() {
+                let names: Vec<String> = self.meshes.iter().map(|m| m.name.clone()).collect();
+                let mut nm = LeafMesh::card(&crate::meshdialog::unique_name_in(&names, "Mesh"));
+                nm.embedded = true;
+                nm.ref_material = if ed.material > 0 { ed.material - 1 } else { nm.ref_material };
+                // (picture 103: the pivot starts in the middle of the view)
+                nm.anchor = vec2(0.5, 0.5);
+                self.meshes.push(nm);
+                switch_to = Some(self.meshes.len() - 1);
+                ui.inp.l_pressed = false;
+            }
+            tip(ui, nb, "A new mesh, opened here to cut out");
+            // Auto cutout (picture 97, TreeCraft's own): one new mesh per separate piece of the
+            // material's alpha, each outlined and given a pivot at its lowest point
+            let ac = Rect::new(side.x, lc.y + lc.h + 8.0, side.w, auto_h);
+            group(ui, ac, "Auto cutout");
+            {
+                let (thr, gap, minsz, pts, margin) = &mut self.cutout_auto;
+                let mut yy = ac.y + 20.0;
+                let lw = 62.0;
+                let mut row = |ui: &mut Ui, label: &str, key: &str, v: &mut f32, lo: f32, hi: f32, dec: usize, tipt: &str| {
+                    ui.text(label, ac.x + 8.0, yy + 2.0, 11.5, C_TEXT_DIM);
+                    let sr = Rect::new(ac.x + 8.0 + lw, yy, ac.w - 16.0 - lw, 18.0);
+                    ui.slider(key, sr, v, lo, hi, dec);
+                    tip(ui, Rect::new(ac.x, yy, ac.w, 18.0), tipt);
+                    yy += 21.0;
+                };
+                row(ui, "Alpha", "cut.auto.thr", thr, 0.02, 0.98, 2, "How opaque a pixel must be to count as part of a cutout");
+                row(ui, "Join gap", "cut.auto.gap", gap, 0.0, 0.1, 3, "Pieces closer than this (share of the picture) become one cutout");
+                row(ui, "Min size", "cut.auto.min", minsz, 0.0, 0.1, 3, "Pieces smaller than this (share of the picture area) are skipped");
+                row(ui, "Points", "cut.auto.pts", pts, 3.0, 32.0, 0, "Outline points per cutout");
+                row(ui, "Margin", "cut.auto.margin", margin, 0.0, 0.08, 3, "How far each outline stands off its piece");
+            }
+            // Re-generate (picture 99): the open mesh's cutout made again as variant N of its piece.
+            // Each number always gives the same cutout, so a liked one can be brought back by
+            // typing its number; Re-generate goes to the next number
+            // (picture 100) leave out straight, solid parts such as a bark strip beside the leaves
+            // (picture 102) how far outlines may bend inward around empty parts
+            {
+                let cy = ac.y + 20.0 + 5.0 * 21.0;
+                ui.text("Concavity", ac.x + 8.0, cy + 2.0, 11.5, C_TEXT_DIM);
+                let cr = Rect::new(ac.x + 70.0, cy, ac.w - 78.0, 18.0);
+                ui.slider("cut.auto.concave", cr, &mut self.cutout_concavity, 0.0, 1.0, 2);
+                tip(ui, cr, "0 = a convex outline around each piece; higher bends the outline inward around empty parts (concave), following the shape more closely");
+            }
+            let sy = ac.y + 20.0 + 6.0 * 21.0 + 1.0;
+            let sb = Rect::new(ac.x + 8.0, sy, 16.0, 16.0);
+            ui.checkbox("cut.auto.straight", sb, &mut self.cutout_skip_straight);
+            ui.text("Skip straight parts", sb.x + 22.0, sy + 1.0, 11.5, C_TEXT_DIM);
+            tip(ui, Rect::new(ac.x, sy, ac.w, 18.0), "Leave out parts that aren't organic: solid straight strips (like bark packed beside the leaves) and solid rectangles");
+            let vy = ac.y + 20.0 + 7.0 * 21.0 + 2.0;
+            ui.text("Variant", ac.x + 8.0, vy + 2.0, 11.5, C_TEXT_DIM);
+            let vr = Rect::new(ac.x + 70.0, vy, ac.w - 78.0, 18.0);
+            let before = ed.variant;
+            ui.islider("cut.auto.variant", vr, &mut ed.variant, 0, 999);
+            tip(ui, vr, "Which version of this mesh's cutout: 0 is the first; type a number to go back to one you liked");
+            let half_w = (ac.w - 16.0) * 0.5;
+            let rg = Rect::new(ac.x + 6.0 + half_w + 4.0, ac.y + ac.h - 32.0, half_w, 26.0);
+            let mut regen = ed.variant != before;
+            if ui.button_ex("cut.regen", rg, "Re-generate", false, true) && ui.popup.is_none() {
+                ui.inp.l_pressed = false;
+                ed.variant = (ed.variant + 1).min(999);
+                regen = true;
+            }
+            tip(ui, rg, "Make this mesh's cutout again, differently (the next variant number); no new mesh is made");
+            if regen {
+                let (thr, gap, minsz, pts, margin) = self.cutout_auto;
+                let img = if ed.material > 0 { self.materials.get(ed.material - 1).and_then(|m| m.adjusted.clone()) } else { None };
+                // the piece this mesh cuts: the one holding the outline's middle (or the nearest);
+                // with no picture, the outline's own hull
+                let mid = if ed.outline.is_empty() { vec2(0.5, 0.5) } else { ed.outline.iter().fold(Vec2::ZERO, |a, b| a + *b) / ed.outline.len() as f32 };
+                let pieces = img.as_ref().map(|i| crate::textures::auto_cutout_pieces(i, thr, gap, minsz, self.cutout_skip_straight)).unwrap_or_default();
+                let res = crate::textures::CUT_RES;
+                let mid_cell = ((mid.y.clamp(0.0, 0.9999) * res as f32) as usize) * res + (mid.x.clamp(0.0, 0.9999) * res as f32) as usize;
+                let centre = |p: &Vec<usize>| p.iter().fold(Vec2::ZERO, |s, &c| s + vec2((c % res) as f32 + 0.5, (c / res) as f32 + 0.5)) / (p.len().max(1) as f32 * res as f32);
+                let piece = pieces.iter().find(|p| p.contains(&mid_cell)).or_else(|| pieces.iter().min_by(|a, b| centre(a).distance(mid).total_cmp(&centre(b).distance(mid))));
+                // (picture 101: points kept out of skipped bark strips)
+                let strips = match (&img, self.cutout_skip_straight) {
+                    (Some(i), true) => crate::textures::straight_strips(i, thr),
+                    _ => vec![],
+                };
+                let conc = self.cutout_concavity;
+                let made = match piece {
+                    Some(p) => crate::textures::cutout_from_piece(p, conc, pts.round() as usize, margin, ed.variant.max(0) as u32),
+                    None => crate::textures::cutout_from_hull(&crate::textures::hull_of(&ed.outline), pts.round() as usize, margin, ed.variant.max(0) as u32),
+                };
+                match made.map(|c| crate::textures::keep_out_of(c, &strips)) {
+                    Some((outline, pivot)) => {
+                        ed.colors = vec![[1.0; 3]; outline.len()];
+                        ed.outline = outline;
+                        ed.inner.clear();
+                        ed.inner_colors.clear();
+                        ed.anchors[0] = pivot;
+                        ed.warn = Some((format!("Variant {}", ed.variant), get_time()));
+                    }
+                    None => ed.warn = Some(("Nothing to cut out: pick a material with a picture".into(), get_time())),
+                }
+            }
+            let ab2 = Rect::new(ac.x + 6.0, ac.y + ac.h - 32.0, half_w, 26.0);
+            if ui.button_ex("cut.autocut", ab2, "Auto cutout", true, true) && ui.popup.is_none() {
+                ui.inp.l_pressed = false;
+                let mi = if ed.material > 0 { Some(ed.material - 1) } else { None };
+                match mi.and_then(|mi| self.materials.get(mi).and_then(|m| m.adjusted.clone()).map(|img| (mi, img))) {
+                    None => ed.warn = Some(("Pick a material with a picture first".into(), get_time())),
+                    Some((mi, img)) => {
+                        let (thr, gap, minsz, pts, margin) = self.cutout_auto;
+                        let strips = if self.cutout_skip_straight { crate::textures::straight_strips(&img, thr) } else { vec![] };
+                        let conc = self.cutout_concavity;
+                        let found: Vec<(Vec<Vec2>, Vec2)> = crate::textures::auto_cutout_pieces(&img, thr, gap, minsz, self.cutout_skip_straight).iter().filter_map(|p| crate::textures::cutout_from_piece(p, conc, pts.round() as usize, margin, 0)).map(|c| crate::textures::keep_out_of(c, &strips)).collect();
+                        if found.is_empty() {
+                            ed.warn = Some(("No pieces found: lower Alpha or Min size".into(), get_time()));
+                        } else {
+                            let base = self.materials[mi].name.replace(' ', "_");
+                            let first = self.meshes.len();
+                            for (k, (outline, pivot)) in found.iter().enumerate() {
+                                let names: Vec<String> = self.meshes.iter().map(|m| m.name.clone()).collect();
+                                let mut nm = LeafMesh::card(&crate::meshdialog::unique_name_in(&names, &format!("{}_cut_{:02}", base, k + 1)));
+                                nm.embedded = true;
+                                nm.ref_material = mi;
+                                nm.anchor = *pivot;
+                                // High has every point; Medium and Low fewer
+                                let n = outline.len();
+                                nm.lods[0] = MeshLod { file: String::new(), outline: outline.clone(), geom: None, ..Default::default() };
+                                for (l, keep) in [(1usize, 0.65f32), (2, 0.4)] {
+                                    let want = ((n as f32 * keep).round() as usize).max(3);
+                                    nm.lods[l] = MeshLod { file: String::new(), outline: crate::textures::reduce_outline(outline.clone(), want), geom: None, ..Default::default() };
+                                }
+                                self.meshes.push(nm);
+                            }
+                            self.dirty = true;
+                            self.set_status(&format!("Auto cutout: made {} mesh(es) from {}", found.len(), self.materials[mi].name));
+                            switch_to = Some(first);
+                        }
+                    }
+                }
+            }
+            tip(ui, ab2, "Make one mesh per separate piece of the picture's alpha; they join the Meshes list and the Meshes tab");
+            // Export: this mesh as FBX, OBJ or XML, its origin at the pivot
+            let ec = Rect::new(side.x, side.y + side.h - exp_h, side.w, exp_h);
+            group(ui, ec, "Export");
+            let kinds = ["FBX", "OBJ", "XML"];
+            let kw = (ec.w - 12.0 - 8.0) / 3.0;
+            for (k, name) in kinds.iter().enumerate() {
+                let kr = Rect::new(ec.x + 6.0 + k as f32 * (kw + 4.0), ec.y + 22.0, kw, 24.0);
+                let on = ed.export_kind == k;
+                let hot = kr.contains(m);
+                draw_round_rect(kr, 12.0, if on { C_ACCENT } else if hot { C_BTN_HOT } else { Color::new(1.0, 1.0, 1.0, 0.07) });
+                ui.text_center(name, kr, 12.5, if on || hot { WHITE } else { C_TEXT });
+                ui.record(&format!("btn:cut.exp.{}", name), kr);
+                if hot && ui.inp.l_pressed && ui.popup.is_none() {
+                    ed.export_kind = k;
+                    self.cutout_export_kind = k;
+                    ui.inp.l_pressed = false;
+                }
+            }
+            ui.text_fit("Origin at the pivot, growth along +Y", ec.x + 8.0, ec.y + 54.0, ec.w - 16.0, 10.5, C_TEXT_FAINT);
+            let eb = Rect::new(ec.x + 6.0, ec.y + ec.h - 36.0, ec.w - 12.0, 28.0);
+            if ui.button_ex("cut.export", eb, "Export mesh...", true, true) && ui.popup.is_none() {
+                let (filter, ext) = match ed.export_kind {
+                    0 => ("Autodesk FBX", "fbx"),
+                    1 => ("Wavefront OBJ", "obj"),
+                    _ => ("SpeedTree XML", "xml"),
+                };
+                let fname = format!("{}.{}", ed.name.replace(' ', "_"), ext);
+                if let Some(path) = crate::prefs::file_dialog().set_title("Export cutout mesh").add_filter(filter, &[ext]).set_file_name(&fname).save_file() {
+                    let mat = if ed.material > 0 { ed.material - 1 } else { usize::MAX };
+                    match self.write_mesh_file(&path, &ed.geom(), &ed.name, mat, ed.export_kind) {
+                        Ok(()) => ed.warn = Some((format!("Exported {}", path.display()), get_time())),
+                        Err(e) => ed.warn = Some((format!("Export failed: {}", e), get_time())),
+                    }
+                }
+                ui.inp.l_pressed = false;
+            }
+            tip(ui, eb, "Write this mesh (the level being edited) to a file; its origin is the pivot you set here");
+        }
         let col = Rect::new(cv_area.x + cv_area.w + 8.0, body_y, col_w, bottom - body_y);
         // while the colour picker is open, the canvas under it doesn't see the mouse
         let over_picker = ed.picker.map(|p| p.contains(ui.mouse())).unwrap_or(false);
@@ -582,7 +1024,39 @@ impl App {
         if ui.button("cut.cancel", cr, "Cancel") {
             close = true;
         }
-        if !close {
+        if let (false, Some(d)) = (close, delete_req) {
+            // a mesh deleted (picture 99): the open one stays open (moved down if it came after);
+            // deleting the open one opens its neighbour, or closes the window when none is left
+            let name = self.meshes.get(d).map(|m| m.name.clone()).unwrap_or_default();
+            if d == ed.mesh {
+                self.remove_mesh(d);
+                self.cutout = None;
+                if !self.meshes.is_empty() {
+                    self.open_cutout_editor(d.min(self.meshes.len() - 1));
+                }
+            } else {
+                self.apply_cutout(&ed);
+                self.remove_mesh(d);
+                if d < ed.mesh {
+                    ed.mesh -= 1;
+                }
+                self.select(Sel::Mesh(ed.mesh));
+                self.cutout = Some(ed);
+            }
+            self.set_status(&format!("Deleted mesh {}", name));
+        } else if let (false, Some(i)) = (close, switch_to) {
+            // another mesh (picture 95): this one keeps its changes, then the window shows that one
+            self.apply_cutout(&ed);
+            let kept = ed.name.clone();
+            self.cutout = None;
+            self.open_cutout_editor(i);
+            if self.cutout.is_none() {
+                // (it asked to embed a file mesh and the person said no: stay on this one)
+                self.cutout = Some(ed);
+            } else {
+                self.set_status(&format!("Kept the changes to {}", kept));
+            }
+        } else if !close {
             self.cutout = Some(ed);
         }
         // modal: nothing behind the window reacts. A menu opened in the window (anchor numbers,
@@ -634,6 +1108,15 @@ impl App {
                     ed.view_pan += d / (fit.w * ed.view_zoom).max(1.0);
                 }
             }
+            // the wheel zooms in and out about the mouse (picture 96): the spot under it stays put
+            if area.contains(m) && ui.inp.wheel != 0.0 && ui.popup.is_none() {
+                let z0 = ed.view_zoom;
+                let z1 = (z0 * 1.15f32.powf(ui.inp.wheel)).clamp(0.2, 12.0);
+                let q = vec2((m.x - fit.x) / fit.w.max(1.0) - 0.5, (m.y - fit.y) / fit.h.max(1.0) - 0.5);
+                ed.view_pan += q * (1.0 / z1 - 1.0 / z0);
+                ed.view_zoom = z1;
+                ui.inp.wheel = 0.0;
+            }
             ed.last_mouse = m;
         }
         let z = ed.view_zoom;
@@ -646,7 +1129,13 @@ impl App {
         ui.set_clip(Some(area));
         ui.record("cutout.canvas", cv);
         // the original's canvas checkerboard uses 7 px squares (constant 0x14107cab0, fn 0x1402fe130)
-        checker(cv, 7.0);
+        // (picture 103: Show color stands on black, so the texture reads clearly; Show opacity
+        // keeps the checkerboard)
+        if ed.show_opacity {
+            checker(cv, 7.0);
+        } else {
+            draw_rectangle(cv.x, cv.y, cv.w, cv.h, BLACK);
+        }
         // the material's picture (colour, or its opacity as grey)
         if ed.material > 0 {
             let mi = ed.material - 1;
@@ -697,14 +1186,15 @@ impl App {
         if let Some((p, q)) = clip_segment(a0 - dir, a0 + dir, cv) {
             draw_line(p.x, p.y, q.x, q.y, 1.0, orange);
         }
-        // angle handles: a round knob 60 px along each line (k = 0 is the pivot)
+        // angle handles: a round knob along each line, the pivot's 110 px out (picture 97: further
+        // from the pivot for more leverage), the anchors' 60 px (k = 0 is the pivot)
         let m0 = ui.mouse();
         let mut hover_knob = None;
         for k in 0..ed.anchors.len() {
             let deg = if k == 0 { ed.opts.angle } else { ed.anchor_angles.get(k).copied().unwrap_or(0.0) };
             let r = deg.to_radians();
             let base = to_s(ed.anchors[k]);
-            let knob = base + vec2(r.sin(), -r.cos()) * if k == 0 { 60.0 } else { 40.0 };
+            let knob = base + vec2(r.sin(), -r.cos()) * if k == 0 { 110.0 } else { 60.0 };
             let c = if k == 0 { orange } else { green };
             let hot = knob.distance(m0) < 9.0 || ed.angle_drag == Some(k);
             if knob.distance(m0) < 9.0 {
@@ -1059,6 +1549,24 @@ impl App {
                         // anchors can always be dragged
                         ed.drag = Some((true, k));
                         ed.sel_anchor = k;
+                    } else if let Some(k) = near_edge(&ed.outline, uv, 9.0 / cv.w.max(1.0)) {
+                        // on (or right beside) an outline edge (picture 96): the point goes into
+                        // that edge, on the line, wherever the click lands inside or outside
+                        let n = ed.outline.len();
+                        let (a, b) = (ed.outline[k], ed.outline[(k + 1) % n]);
+                        let ab = b - a;
+                        let t = ((uv - a).dot(ab) / ab.length_squared().max(1e-9)).clamp(0.02, 0.98);
+                        let at = k + 1;
+                        ed.outline.insert(at, a + ab * t);
+                        let nc = ed.colors.len();
+                        let c = if nc >= 2 {
+                            let (ca, cb) = (ed.colors[k % nc], ed.colors[(k + 1) % nc]);
+                            [ca[0] + (cb[0] - ca[0]) * t, ca[1] + (cb[1] - ca[1]) * t, ca[2] + (cb[2] - ca[2]) * t]
+                        } else {
+                            [1.0; 3]
+                        };
+                        ed.colors.insert(at.min(nc), c);
+                        ed.drag = Some((false, at));
                     } else if ed.outline.len() >= 3 && point_in_poly(&ed.outline, uv) {
                         // a click inside the shape adds an inner vertex there, joined into the
                         // triangles (always to its nearest vertex); the outline stays (picture-17)
@@ -1181,7 +1689,7 @@ impl App {
             }
         }
         let hint = match ed.tool {
-            Tool::AddPoints => "Click outside the shape to add an outline point, inside it to add an inner vertex; drag a point or the white pivot to move it, drag a knob to turn an angle",
+            Tool::AddPoints => "Click on an edge to add a point on it, outside the shape to add an outline point, inside it to add an inner vertex; drag a point or the white pivot to move it, drag a knob to turn an angle",
             Tool::RemovePoints => "Click a point to remove it",
             Tool::AddAnchors => "Click to add a green anchor, drag one to move it, drag its knob to set its angle (white = pivot, where the leaf attaches)",
             Tool::RemoveAnchors => "Click an anchor to remove it",
@@ -1191,7 +1699,7 @@ impl App {
             Tool::PaintColor => "Drag over points to paint them with the Color swatch",
         };
         ui.set_clip(None);
-        let full_hint = format!("{}  •  middle-drag pans, middle+left drag zooms", hint);
+        let full_hint = format!("{}  •  wheel zooms, middle-drag pans", hint);
         ui.text_fit(&full_hint, area.x + 6.0, area.y + area.h - 18.0, area.w - 70.0, 11.0, C_TEXT_FAINT);
         let fb = Rect::new(area.x + area.w - 56.0, area.y + area.h - 24.0, 50.0, 20.0);
         if ui.button("cut.fitview", fb, "Fit") {
@@ -1299,11 +1807,89 @@ fn confirm(title: &str, text: &str) -> bool {
     rfd::MessageDialog::new().set_title(title).set_description(text).set_buttons(rfd::MessageButtons::YesNo).show() == rfd::MessageDialogResult::Yes
 }
 
+/// A rounded card holding one set of controls, its name small at the top (picture 95).
 fn group(ui: &mut Ui, r: Rect, title: &str) {
-    draw_rectangle_lines(r.x, r.y + 6.0, r.w, r.h - 6.0, 1.0, Color::new(1.0, 1.0, 1.0, 0.14));
-    let tw = ui.text_w(title, 12.0);
-    draw_rectangle(r.x + 6.0, r.y, tw + 8.0, 12.0, C_PANEL);
-    ui.text(title, r.x + 10.0, r.y - 1.0, 12.0, C_TEXT_DIM);
+    draw_round_rect(Rect::new(r.x, r.y + 1.0, r.w, r.h), 7.0, Color::new(0.0, 0.0, 0.0, 0.22));
+    draw_round_rect(r, 7.0, Color::new(1.0, 1.0, 1.0, 0.045));
+    draw_round_rect_lines(r, 7.0, 1.0, Color::new(1.0, 1.0, 1.0, 0.09));
+    draw_rectangle(r.x + 8.0, r.y + 4.0, 3.0, 9.0, C_ACCENT);
+    ui.text(&title.to_uppercase(), r.x + 15.0, r.y + 2.0, 10.5, Color::new(0.80, 0.83, 0.88, 0.85));
+}
+
+/// A tool or action button (picture 95): rounded, lit in the accent colour while on, with a
+/// drawn icon: + add, x remove, M move, R rotate, S scale, P paint, reset (a turning arrow).
+fn icon_button(ui: &mut Ui, key: &str, r: Rect, glyph: &str, on: bool) -> bool {
+    ui.record(&format!("btn:{}", key), r);
+    let hot = ui.hover(r);
+    draw_round_rect(r, 6.0, if on { C_ACCENT } else if hot { C_BTN_HOT } else { Color::new(1.0, 1.0, 1.0, 0.07) });
+    if on {
+        draw_rectangle(r.x + 4.0, r.y + 1.0, r.w - 8.0, 1.5, Color::new(1.0, 1.0, 1.0, 0.6));
+    }
+    let c = vec2(r.x + r.w * 0.5, r.y + r.h * 0.5);
+    let s = r.h * 0.28;
+    let col = if on || hot { WHITE } else { Color::new(0.85, 0.87, 0.9, 1.0) };
+    let w = 1.7;
+    match glyph {
+        "+" => {
+            draw_line(c.x - s, c.y, c.x + s, c.y, w, col);
+            draw_line(c.x, c.y - s, c.x, c.y + s, w, col);
+        }
+        "x" => {
+            draw_line(c.x - s * 0.8, c.y - s * 0.8, c.x + s * 0.8, c.y + s * 0.8, w, col);
+            draw_line(c.x - s * 0.8, c.y + s * 0.8, c.x + s * 0.8, c.y - s * 0.8, w, col);
+        }
+        "M" => {
+            draw_line(c.x - s, c.y, c.x + s, c.y, w, col);
+            draw_line(c.x, c.y - s, c.x, c.y + s, w, col);
+            for (d, n) in [(vec2(1.0, 0.0), vec2(0.0, 1.0)), (vec2(-1.0, 0.0), vec2(0.0, 1.0)), (vec2(0.0, 1.0), vec2(1.0, 0.0)), (vec2(0.0, -1.0), vec2(1.0, 0.0))] {
+                let tip = c + d * s * 1.15;
+                draw_triangle(tip, tip - d * s * 0.5 + n * s * 0.35, tip - d * s * 0.5 - n * s * 0.35, col);
+            }
+        }
+        "R" => {
+            let mut prev = None;
+            for k in 0..=14 {
+                let a = 0.4 + k as f32 / 14.0 * 4.6;
+                let p = c + vec2(a.cos(), a.sin()) * s;
+                if let Some(q) = prev {
+                    let q: Vec2 = q;
+                    draw_line(q.x, q.y, p.x, p.y, w, col);
+                }
+                prev = Some(p);
+            }
+            let a = 5.0f32;
+            let tip = c + vec2(a.cos(), a.sin()) * s;
+            let tan = vec2(-a.sin(), a.cos());
+            draw_triangle(tip + tan * s * 0.55, tip + vec2(a.cos(), a.sin()) * s * 0.4, tip - vec2(a.cos(), a.sin()) * s * 0.4, col);
+        }
+        "S" => {
+            draw_rectangle_lines(c.x - s, c.y - s * 0.2, s * 1.2, s * 1.2, w, col);
+            draw_rectangle_lines(c.x - s, c.y - s, s * 2.0, s * 2.0, 1.0, Color::new(col.r, col.g, col.b, 0.6));
+            draw_line(c.x, c.y, c.x + s * 0.9, c.y - s * 0.9, w, col);
+        }
+        "P" => {
+            draw_line(c.x + s * 0.9, c.y - s * 0.9, c.x - s * 0.1, c.y + s * 0.1, w + 0.6, col);
+            draw_circle(c.x - s * 0.45, c.y + s * 0.45, s * 0.5, col);
+        }
+        _ => {
+            // reset: an arrow turning back on itself
+            let mut prev = None;
+            for k in 0..=14 {
+                let a = -2.4 + k as f32 / 14.0 * 4.3;
+                let p = c + vec2(a.cos(), a.sin()) * s;
+                if let Some(q) = prev {
+                    let q: Vec2 = q;
+                    draw_line(q.x, q.y, p.x, p.y, w, col);
+                }
+                prev = Some(p);
+            }
+            let a = -2.4f32;
+            let tip = c + vec2(a.cos(), a.sin()) * s;
+            let tan = vec2(a.sin(), -a.cos());
+            draw_triangle(tip + tan * s * 0.55, tip + vec2(a.cos(), a.sin()) * s * 0.4, tip - vec2(a.cos(), a.sin()) * s * 0.4, col);
+        }
+    }
+    hot && ui.inp.l_pressed && !ui.blocked
 }
 
 fn tip(ui: &mut Ui, r: Rect, s: &str) {
@@ -1313,7 +1899,7 @@ fn tip(ui: &mut Ui, r: Rect, s: &str) {
 }
 
 fn tool(ui: &mut Ui, cur: &mut Tool, me: Tool, r: Rect, key: &str, label: &str, tooltip: &str) {
-    if ui.button_ex(key, r, label, *cur == me, true) {
+    if icon_button(ui, key, r, label, *cur == me) {
         *cur = me;
     }
     tip(ui, r, tooltip);
@@ -1391,12 +1977,23 @@ fn thumb_wheel(ui: &mut Ui, key: &str, r: Rect, v: &mut f32) -> bool {
 
 fn radio(ui: &mut Ui, r: Rect, label: &str, on: bool) -> bool {
     let c = vec2(r.x + 7.0, r.y + r.h * 0.5);
-    draw_circle_lines(c.x, c.y, 6.0, 1.2, C_TEXT_DIM);
+    draw_circle(c.x, c.y, 6.5, Color::new(0.0, 0.0, 0.0, 0.25));
+    draw_circle_lines(c.x, c.y, 6.0, 1.2, if on { C_ACCENT } else { C_TEXT_DIM });
     if on {
-        draw_circle(c.x, c.y, 3.0, C_TEXT);
+        draw_circle(c.x, c.y, 3.2, C_ACCENT);
     }
     ui.text(label, r.x + 18.0, r.y + 2.0, 12.0, if on { C_TEXT } else { C_TEXT_DIM });
     ui.clicked(r)
+}
+
+/// The outline edge (its first point's index) a point lies on or within `reach` of, the nearest
+/// one (picture 96). Only for a closed outline of three points or more.
+fn near_edge(poly: &[Vec2], p: Vec2, reach: f32) -> Option<usize> {
+    let n = poly.len();
+    if n < 3 {
+        return None;
+    }
+    (0..n).map(|k| (k, seg_point_dist(poly[k], poly[(k + 1) % n], p))).filter(|e| e.1 <= reach).min_by(|a, b| a.1.total_cmp(&b.1)).map(|e| e.0)
 }
 
 /// Where a new point goes: next to the closest existing point (on whichever side keeps the
@@ -1516,6 +2113,135 @@ pub fn is_simple(poly: &[Vec2]) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Auto cutout (picture 97): two separate opaque squares make two cutouts, the bigger first,
+    /// each with its pivot at its lowest point; a join gap wide enough makes them one.
+    #[test]
+    fn auto_cutout_finds_each_piece() {
+        let (w, h) = (64usize, 64usize);
+        let mut px = vec![0u8; w * h * 4];
+        let mut fill = |x0: usize, y0: usize, x1: usize, y1: usize| {
+            for y in y0..y1 {
+                for x in x0..x1 {
+                    px[(y * w + x) * 4 + 3] = 255;
+                }
+            }
+        };
+        fill(4, 4, 28, 40);
+        fill(40, 10, 56, 30);
+        let img = crate::model::ImageBuf { w, h, px };
+        let found = crate::textures::auto_cutout_islands(&img, 0.5, 0.0, 0.01, 8, 0.0);
+        assert_eq!(found.len(), 2, "two pieces");
+        let (a, pa) = &found[0];
+        assert!(a.iter().all(|p| p.x < 0.5), "the bigger piece (left) comes first");
+        // (picture 103: the pivot starts in the middle of the cutout)
+        assert!((pa.y - 22.0 / 64.0).abs() < 0.03 && (pa.x - 16.0 / 64.0).abs() < 0.03, "its pivot sits in its middle: {:?}", pa);
+        let joined = crate::textures::auto_cutout_islands(&img, 0.5, 0.25, 0.01, 8, 0.0);
+        assert_eq!(joined.len(), 1, "a wide join gap makes one piece");
+    }
+
+    /// Skip straight parts (picture 100): a solid bark strip down the right side is left out, and
+    /// a branch that touched it comes out as its own piece, clear of the strip.
+    #[test]
+    fn auto_cutout_skips_a_bark_strip() {
+        let (w, h) = (80usize, 80usize);
+        let mut px = vec![0u8; w * h * 4];
+        let mut fill = |x0: usize, y0: usize, x1: usize, y1: usize| {
+            for y in y0..y1 {
+                for x in x0..x1 {
+                    px[(y * w + x) * 4 + 3] = 255;
+                }
+            }
+        };
+        fill(66, 0, 80, 80); // the bark strip
+        for k in 0..60 {
+            fill(6 + k, 8 + k / 6, 8 + k, 10 + k / 6); // a thin branch running into it
+        }
+        // a leafy piece: a round blob (organic, not a rectangle)
+        for y in 40..72usize {
+            for x in 10..42usize {
+                let (dx, dy) = (x as f32 - 26.0, y as f32 - 56.0);
+                if dx * dx + dy * dy < 15.0 * 15.0 {
+                    fill(x, y, x + 1, y + 1);
+                }
+            }
+        }
+        let img = crate::model::ImageBuf { w, h, px };
+        let with = crate::textures::auto_cutout_hulls_ex(&img, 0.5, 0.0, 0.002, true);
+        assert!(with.iter().all(|hl| hl.iter().all(|p| p.x < 66.0 / 80.0 + 0.01)), "nothing reaches into the strip");
+        assert!(with.len() >= 2, "the branch and the leafy piece: {}", with.len());
+        // picture 101: the strip is found as an area, and an outline point pushed into it (by the
+        // margin) goes back out to its side
+        let strips = crate::textures::straight_strips(&img, 0.5);
+        assert!(strips.iter().any(|s| s.h >= 0.999 && (s.x - 66.0 / 80.0).abs() < 0.02), "the bark strip found: {:?}", strips);
+        let cut = (vec![vec2(0.2, 0.2), vec2(0.86, 0.3), vec2(0.5, 0.9)], vec2(0.5, 0.9));
+        let (kept, _) = crate::textures::keep_out_of(cut, &strips);
+        assert!(kept[1].x < 66.0 / 80.0, "the point went back out of the strip: {:?}", kept[1]);
+        let without = crate::textures::auto_cutout_hulls_ex(&img, 0.5, 0.0, 0.002, false);
+        assert!(without.iter().any(|hl| hl.iter().any(|p| p.x > 0.95)), "without the option the strip is cut out too");
+    }
+
+    /// Picture 102: a 1-pixel line (thinner than a grid cell) still makes a piece, and a V-shaped
+    /// piece gets an outline that bends inward (well under its convex hull's area) yet holds every
+    /// part of it.
+    #[test]
+    fn fine_edges_and_concave_outlines() {
+        let (w, h) = (640usize, 640usize);
+        let mut px = vec![0u8; w * h * 4];
+        for y in 100..500 {
+            px[(y * w + 320) * 4 + 3] = 200; // a one-pixel needle
+        }
+        let img = crate::model::ImageBuf { w, h, px };
+        let pieces = crate::textures::auto_cutout_pieces(&img, 0.1, 0.0, 0.0005, false);
+        assert_eq!(pieces.len(), 1, "the thin line is found");
+        // a V: two thick arms meeting at the bottom
+        let res = crate::textures::CUT_RES;
+        let mut cells = vec![];
+        for y in 20..140usize {
+            let t = (140 - y) as f32 / 120.0;
+            for (cx, _) in [(80.0 - 50.0 * t, 0), (80.0 + 50.0 * t, 1)] {
+                for x in (cx as i32 - 6)..(cx as i32 + 6) {
+                    let c = y * res + x as usize;
+                    if !cells.contains(&c) {
+                        cells.push(c);
+                    }
+                }
+            }
+        }
+        let (out, _) = crate::textures::cutout_from_piece(&cells, 0.8, 24, 0.0, 0).unwrap();
+        let (hull, _) = crate::textures::cutout_from_piece(&cells, 0.0, 24, 0.0, 0).unwrap();
+        let area = |p: &[Vec2]| (0..p.len()).map(|i| p[i].perp_dot(p[(i + 1) % p.len()])).sum::<f32>().abs() * 0.5;
+        assert!(area(&out) < area(&hull) * 0.8, "the V's outline bends inward: {} vs hull {}", area(&out), area(&hull));
+        let missed = cells.iter().filter(|&&c| !point_in_poly(&out, vec2(((c % res) as f32 + 0.5) / res as f32, ((c / res) as f32 + 0.5) / res as f32))).count();
+        assert!(missed <= cells.len() / 100, "every part stays inside ({} of {} outside)", missed, cells.len());
+    }
+
+    /// Re-generate (picture 99): a variant number always gives the same cutout, so #6 can be
+    /// brought back; other numbers give other cutouts of the same piece.
+    #[test]
+    fn regenerate_variants_repeat() {
+        let hull: Vec<Vec2> = (0..40).map(|k| {
+            let a = k as f32 / 40.0 * std::f32::consts::TAU;
+            vec2(0.5 + 0.3 * a.cos() * (1.0 + 0.2 * (3.0 * a).sin()), 0.5 + 0.4 * a.sin())
+        }).collect();
+        let v6 = crate::textures::cutout_from_hull(&hull, 8, 0.01, 6).unwrap();
+        let v6b = crate::textures::cutout_from_hull(&hull, 8, 0.01, 6).unwrap();
+        assert_eq!(v6.0, v6b.0, "the same number gives the same cutout");
+        assert_eq!(v6.0.len(), 8);
+        let others = (1..10).filter(|&v| v != 6).filter(|&v| crate::textures::cutout_from_hull(&hull, 8, 0.01, v).unwrap().0 != v6.0).count();
+        assert!(others >= 6, "most other numbers give other cutouts ({} of 8 differ)", others);
+    }
+
+    /// A click on (or just beside) a straight outline edge lands on that edge (picture 96), from
+    /// inside the shape as well as outside; a click well inside finds no edge.
+    #[test]
+    fn click_on_an_edge_finds_it() {
+        let sq = vec![vec2(0.2, 0.2), vec2(0.8, 0.2), vec2(0.8, 0.8), vec2(0.2, 0.8)];
+        assert_eq!(near_edge(&sq, vec2(0.79, 0.5), 0.02), Some(1), "just inside the right edge");
+        assert_eq!(near_edge(&sq, vec2(0.81, 0.5), 0.02), Some(1), "just outside the right edge");
+        assert_eq!(near_edge(&sq, vec2(0.5, 0.21), 0.02), Some(0));
+        assert_eq!(near_edge(&sq, vec2(0.5, 0.5), 0.02), None);
+    }
 
     #[test]
     fn new_point_joins_the_closest_point() {

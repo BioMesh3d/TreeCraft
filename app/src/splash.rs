@@ -182,9 +182,79 @@ fn icon(kind: &str, x: f32, y: f32, c: Color) {
 }
 
 impl App {
-    /// The welcome window keeps the mouse while it is open.
+    /// The welcome window (and the About window) keep the mouse while open.
     pub fn welcome_takes_input(&self) -> bool {
-        self.welcome.is_some()
+        self.welcome.is_some() || self.about.is_some()
+    }
+
+    /// Help > About TreeCraft (picture 106): the splash picture, then what this program is: its
+    /// version, build date and code revision, what it's built with and runs on, its file format,
+    /// the tree that's open and where to read the manual. No new / open / recent files (that's
+    /// the welcome window's job). A click outside, Esc or Close puts it away.
+    pub fn draw_about(&mut self, ui: &mut Ui) {
+        let Some(t0) = self.about else { return };
+        let t = (get_time() - t0) as f32;
+        ui.blocked = false;
+        let w = 560.0f32.min(ui.sw - 20.0);
+        let art_h = (w * 0.5).round();
+        let rows: Vec<(&str, String)> = {
+            let gens = self.nodes.iter().filter(|n| n.kind != crate::model::Kind::Tree).count();
+            let tree = match &self.tree_path {
+                Some(p) => p.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_default(),
+                None => "(unsaved)".into(),
+            };
+            vec![
+                ("Version", format!("{} Beta", env!("CARGO_PKG_VERSION"))),
+                ("Built", env!("TREECRAFT_BUILD_DATE").to_string()),
+                ("Code revision", env!("TREECRAFT_REV").to_string()),
+                ("Made with", "Rust, macroquad 0.4 (OpenGL)".to_string()),
+                ("Running on", format!("{} {}, {}x{} window", std::env::consts::OS, std::env::consts::ARCH, screen_width() as i32, screen_height() as i32)),
+                ("Tree files", ".tcm (TreeCraft model, plain text)".to_string()),
+                ("Open tree", format!("{}  -  {} generators, {} triangles", tree, gens, self.geo_stats.0)),
+            ]
+        };
+        let h = art_h + 18.0 + 30.0 + 18.0 + rows.len() as f32 * 21.0 + 16.0 + 40.0 + 14.0;
+        let r = Rect::new(((ui.sw - w) * 0.5).round(), ((ui.sh - h) * 0.5).round().max(30.0), w, h);
+        ui.record("about.window", r);
+        let fade = smooth(t / 0.25);
+        draw_rectangle(r.x + 4.0, r.y + 6.0, r.w, r.h, Color::new(0.0, 0.0, 0.0, 0.4 * fade));
+        draw_round_rect(r, 6.0, C_PANEL);
+        draw_art(ui, Rect::new(r.x, r.y, r.w, art_h), t);
+        draw_rectangle_lines(r.x, r.y, r.w, r.h, 1.0, C_LINE);
+        let lx = r.x + 40.0;
+        let mut y = r.y + art_h + 18.0;
+        ui.text("TreeCraft", lx, y, 24.0, WHITE);
+        let vw = ui.text_w("TreeCraft", 24.0);
+        ui.text(&format!("{} Beta", env!("CARGO_PKG_VERSION")), lx + vw + 12.0, y + 9.0, 13.0, Color::new(0.55, 0.75, 1.0, 1.0));
+        y += 30.0;
+        ui.text_fit("A procedural tree modeler: grow trees, cut leaves from pictures, export to games.", lx, y, r.w - 80.0, 11.5, C_TEXT_DIM);
+        y += 18.0;
+        for (k, v) in &rows {
+            ui.text(k, lx, y + 2.0, 12.0, C_TEXT_DIM);
+            ui.text_fit(v, lx + 120.0, y + 2.0, r.w - 120.0 - 80.0, 12.0, C_TEXT);
+            y += 21.0;
+        }
+        ui.text("Created by mangoesart.", lx, y + 4.0, 11.5, C_TEXT_FAINT);
+        let m = ui.mouse();
+        let pressed = ui.inp.l_pressed;
+        let by = r.y + r.h - 40.0;
+        let manual = Rect::new(lx - 6.0, by, 130.0, 26.0);
+        let close = Rect::new(r.x + r.w - 40.0 - 96.0, by, 96.0, 26.0);
+        let mut done = false;
+        if ui.button("about.manual", manual, "User manual") {
+            open_user_manual();
+        }
+        if ui.button_ex("about.close", close, "Close", true, true) {
+            done = true;
+        }
+        if (pressed && !r.contains(m)) || is_key_pressed(KeyCode::Escape) {
+            done = true;
+        }
+        if done {
+            self.about = None;
+        }
+        ui.inp.l_pressed = false;
+        ui.blocked = true;
     }
 
     /// Draw the welcome window and carry out a click in it; a click outside (or Esc) closes it.
@@ -279,8 +349,8 @@ impl App {
                             if !p.exists() {
                                 self.set_status(&format!("{} isn't there any more", p.display()));
                                 self.prefs.remove_recent(&p.display().to_string());
-                            } else if self.confirm_discard() {
-                                self.open_path(p);
+                            } else {
+                                self.open_in_tab(p);
                             }
                         }
                     }
@@ -293,6 +363,19 @@ impl App {
         ui.inp.l_pressed = false;
         ui.blocked = true;
     }
+}
+
+/// The user manual (picture 106): TreeCraft's wiki, in the browser.
+pub const USER_MANUAL_URL: &str = "https://mangoesart.github.io/TreeCraft/";
+
+/// Open the user manual in the default browser.
+pub fn open_user_manual() {
+    #[cfg(target_os = "windows")]
+    let _ = std::process::Command::new("rundll32").args(["url.dll,FileProtocolHandler", USER_MANUAL_URL]).spawn();
+    #[cfg(target_os = "macos")]
+    let _ = std::process::Command::new("open").arg(USER_MANUAL_URL).spawn();
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let _ = std::process::Command::new("xdg-open").arg(USER_MANUAL_URL).spawn();
 }
 
 /// TreeCraft's own Start-menu shortcut (Windows), with the program's icon. An older pin keeps the

@@ -47,7 +47,7 @@ pub const MODE_PHYLLOTAXY: usize = 3;
 /// the Add menu start this way; materials are assigned by hand).
 pub const NO_MATERIAL: usize = usize::MAX;
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Params {
     // Generation
     pub gen_mode: usize,
@@ -142,6 +142,11 @@ pub struct Params {
     /// Variance Settings per property (picture 35); the four TreeCraft already varied keep their
     /// amount in len_var, angle_var, radius_var and leaf_size_var.
     pub variances: std::collections::BTreeMap<String, Variance>,
+    /// A container (picture 110): the generators it holds (with their own Tree), grown as one
+    /// piece; empty for every ordinary generator.
+    pub contents: Vec<Node>,
+    /// A container: the file its generators came from.
+    pub source: String,
 }
 
 /// A Materials entry that takes its parent branch's material (the original's "Inherited").
@@ -369,6 +374,8 @@ impl Params {
             cap_tip: false,
             curve_levels: std::collections::BTreeMap::new(),
             variances: std::collections::BTreeMap::new(),
+            contents: vec![],
+            source: String::new(),
         };
         match kind {
             Kind::Tree => {
@@ -445,7 +452,7 @@ impl Params {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Node {
     pub id: u32,
     pub kind: Kind,

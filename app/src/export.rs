@@ -133,10 +133,44 @@ impl App {
         if groups.is_empty() {
             return Err("nothing to export (no geometry)".into());
         }
+        self.write_groups(path, &groups, o.file_type, o.axis == 1, o.copy_textures)?;
+        // PivotPainter2: its textures beside the FBX, named after it
+        if self.pp2.with_fbx && o.file_type == 0 {
+            let dir = path.parent().map(|d| d.to_path_buf()).unwrap_or_default();
+            let stem = path.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "tree".into());
+            crate::pivotpainter::write_textures(&dir, &stem, &self.pp2_elements(o), &self.pp2)?;
+        }
+        Ok(groups.len())
+    }
+
+    /// The Edit Cutout window's Export (picture 95): one mesh as FBX (0), OBJ (1) or XML (2), its
+    /// origin at the mesh's pivot (where the leaf attaches), the growth line along +Y and the
+    /// face toward +Z; 1 unit = the cutout picture's width. Its reference material comes along.
+    pub fn write_mesh_file(&self, path: &std::path::Path, geom: &crate::model::MeshGeom, name: &str, material: usize, file_type: usize) -> Result<(), String> {
+        if geom.idx.len() < 3 {
+            return Err("the mesh has no triangles yet".into());
+        }
+        let g = Group {
+            name: name.to_string(),
+            material,
+            parent: None,
+            pos: geom.pos.clone(),
+            nrm: geom.nrm.clone(),
+            uv: geom.uv.clone(),
+            tris: geom.idx.chunks(3).map(|t| [t[0], t[1], t[2]]).collect(),
+            lines: vec![],
+            uv2: vec![],
+        };
+        self.write_groups(path, &[g], file_type, false, true)
+    }
+
+    /// Write groups to a file with their materials (textures copied beside it when asked).
+    fn write_groups(&self, path: &std::path::Path, groups: &[Group], file_type: usize, z_up: bool, copy_textures: bool) -> Result<(), String> {
+        let o = ExportOpts { file_type, copy_textures, ..ExportOpts::default() };
         // textures beside the file: their file names only, copied when asked
         let dir = path.parent().map(|d| d.to_path_buf()).unwrap_or_default();
         let mut tex_names: std::collections::HashMap<usize, String> = Default::default();
-        for g in &groups {
+        for g in groups {
             if let Some(m) = self.materials.get(g.material) {
                 if !m.file.is_empty() && !tex_names.contains_key(&g.material) {
                     let src = std::path::Path::new(&m.file);
@@ -152,7 +186,7 @@ impl App {
         }
         let mats: Vec<(usize, String, [f32; 3], Option<String>)> = {
             let mut seen: Vec<(usize, String, [f32; 3], Option<String>)> = vec![];
-            for g in &groups {
+            for g in groups {
                 if !seen.iter().any(|(m, ..)| *m == g.material) {
                     let (name, col) = match self.materials.get(g.material) {
                         Some(m) => (m.name.clone(), m.color),
@@ -164,22 +198,16 @@ impl App {
             seen
         };
         let bytes = match o.file_type {
-            0 => fbx_binary(&groups, &mats, o.axis == 1),
+            0 => fbx_binary(groups, &mats, z_up),
             1 => {
                 let mtl = path.with_extension("mtl");
                 let mtl_name = mtl.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
                 std::fs::write(&mtl, mtl_text(&mats)).map_err(|e| e.to_string())?;
-                obj_text(&groups, &mats, &mtl_name).into_bytes()
+                obj_text(groups, &mats, &mtl_name).into_bytes()
             }
-            _ => xml_text(&groups, &mats).into_bytes(),
+            _ => xml_text(groups, &mats).into_bytes(),
         };
-        std::fs::write(path, bytes).map_err(|e| e.to_string())?;
-        // PivotPainter2: its textures beside the FBX, named after it
-        if self.pp2.with_fbx && o.file_type == 0 {
-            let stem = path.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "tree".into());
-            crate::pivotpainter::write_textures(&dir, &stem, &self.pp2_elements(o), &self.pp2)?;
-        }
-        Ok(groups.len())
+        std::fs::write(path, bytes).map_err(|e| e.to_string())
     }
 
     /// PivotPainter2's elements for the whole tree, moved into Unreal's space the way the export

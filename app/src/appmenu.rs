@@ -94,6 +94,9 @@ impl App {
                     leaf("Import mesh asset..."),
                     leaf("Import material asset..."),
                     leaf("Import cameras from FBX..."),
+                    // picture 109: another tree file's generators into this tree
+                    leaf("Append scene..."),
+                    leaf("Link scene..."),
                     sep(),
                     leaf("Exit"),
                 ]
@@ -139,6 +142,8 @@ impl App {
                 MenuItem::check("Generation editor", self.tab == 0),
                 MenuItem::check("Materials", self.tab == 1),
                 MenuItem::check("Meshes", self.tab == 2),
+                // picture 107
+                MenuItem::check("Asset Browser", self.assets.open).hot("Shift+F1"),
                 leaf("Displacements"),
                 leaf("Masks"),
                 leaf("Output"),
@@ -156,6 +161,13 @@ impl App {
                 leaf("Reset layout..."),
             ],
             "Assets" => vec![
+                // the asset library (picture 107)
+                MenuItem::check("Asset Browser", self.assets.open).hot("Shift+F1"),
+                leaf("Save selection as asset..."),
+                leaf("Reload linked assets"),
+                leaf("Make selected local"),
+                leaf("Asset Libraries..."),
+                sep(),
                 leaf("Add materials from textures..."),
                 leaf("Import material asset..."),
                 leaf("Import mesh asset..."),
@@ -164,29 +176,19 @@ impl App {
                 sep(),
                 leaf("Remove unused assets"),
             ],
-            _ => vec![
-                leaf("User manual..."),
-                leaf("Video tutorials..."),
-                leaf("Support for modeling issues..."),
-                leaf("Support for UE4 integration issues..."),
-                sep(),
-                leaf("SpeedTree.com..."),
-                leaf("Follow us on Twitter..."),
-                leaf("YouTube channel..."),
-                leaf("Facebook..."),
-                sep(),
-                leaf("Shop for models..."),
-                leaf("Purchase a license..."),
-                leaf("Check for updates..."),
-                sep(),
-                leaf("Controls"),
-                leaf("About TreeCraft..."),
-            ],
+            // picture 106: the manual (TreeCraft's wiki), Controls and About; nothing else
+            _ => vec![leaf("User manual..."), sep(), leaf("Controls"), leaf("About TreeCraft...")],
         }
     }
 
     /// File > New (and Close): ask to save unsaved changes, then start an empty tree.
     pub fn file_new(&mut self) {
+        // picture 110: a new scene opens in a tab of its own (an untouched Untitled one is reused)
+        self.leave_container_edit();
+        if !self.scene_is_fresh() {
+            self.new_tab();
+            return;
+        }
         if !self.confirm_discard() {
             return;
         }
@@ -220,11 +222,17 @@ impl App {
                     self.set_status(&format!("{} isn't there any more", p.display()));
                     self.prefs.recent.retain(|r| Path::new(r) != p);
                     self.prefs.save();
-                } else if self.confirm_discard() {
-                    self.open_path(p);
+                } else {
+                    // in a tab of its own (picture 110)
+                    self.open_in_tab(p);
                 }
             }
-            (_, _, "New") | (_, _, "Close") => self.file_new(),
+            (_, _, "New") => self.file_new(),
+            // the scene's tab closes (picture 110)
+            (_, _, "Close") => {
+                let k = self.tabs.cur;
+                self.close_tab(k);
+            }
             (_, _, "Open...") => self.open_tree(),
             (_, _, "Save") => {
                 self.save_tree(false);
@@ -253,6 +261,8 @@ impl App {
                 self.add_materials_from_textures();
                 self.tab = 1;
             }
+            (_, _, "Append scene...") => self.add_scene_file(false),
+            (_, _, "Link scene...") => self.add_scene_file(true),
             (_, _, "Import cameras from FBX...") => info("Import cameras from FBX", "TreeCraft has no FBX reader yet, so cameras can't be imported. Use the viewport's view menu (Perspective, Front, Top...) instead."),
             (_, _, "Exit") => return true,
             ("Edit", _, i) if i.starts_with("Undo ") || i == "Nothing to undo" => {
@@ -321,6 +331,23 @@ impl App {
                 self.select(Sel::None);
             }
             (_, _, "Generation editor") => self.tab = 0,
+            (_, _, "Asset Browser") => self.assets.open = !self.assets.open,
+            (_, _, "Save selection as asset...") => self.open_save_asset(),
+            (_, _, "Reload linked assets") => {
+                if self.links.is_empty() {
+                    self.set_status("Nothing in this tree is linked from an asset library");
+                } else {
+                    self.refresh_links(true);
+                }
+            }
+            (_, _, "Make selected local") => match self.sel {
+                Sel::Node(id) if self.links.contains_key(&id) => self.make_local(id),
+                _ => self.set_status("Pick a linked generator first (it shows a chain mark in the Generation editor)"),
+            },
+            (_, _, "Asset Libraries...") => {
+                self.prefs_open = true;
+                self.prefs_page = 9;
+            }
             (_, _, "Materials") | (_, _, "Material sets") => self.tab = 1,
             (_, _, "Meshes") => self.tab = 2,
             (_, _, w @ ("Displacements" | "Masks" | "Output" | "Timeline")) => info(w, &format!("TreeCraft has no {} window yet.", w)),
@@ -340,8 +367,13 @@ impl App {
                 set_fullscreen(false);
             }
             // the tips card in the viewport (picture 43)
-            (_, _, "User manual...") | (_, _, "Controls") => self.help_open = true,
-            (_, _, "About TreeCraft...") => info("About TreeCraft", "TreeCraft — a tree modeler built with Rust and macroquad.\nIt works like SpeedTree Modeler but is an independent program."),
+            (_, _, "User manual...") => {
+                crate::splash::open_user_manual();
+                self.set_status("Opening the user manual in your browser");
+            }
+            (_, _, "Controls") => self.help_open = true,
+            // picture 106: its own splash with the program's details
+            (_, _, "About TreeCraft...") => self.about = Some(get_time()),
             (_, _, w) if WEB_ITEMS.contains(&w) => info(w.trim_end_matches("..."), "TreeCraft is an independent program with no website or online service, so this item opens nothing."),
             _ => {}
         }
@@ -585,7 +617,9 @@ impl App {
                 used[i] = true;
             }
         };
-        for nd in &self.nodes {
+        // (picture 110: the generators inside containers count too)
+        let inner: Vec<Node> = self.nodes.iter().flat_map(|n| n.p.contents.iter().cloned()).collect();
+        for nd in self.nodes.iter().chain(inner.iter()) {
             mark(nd.p.material);
             mark(nd.p.leaf_material);
             for (k, _) in nd.p.mat_list.iter().chain(nd.p.ext_list.iter()) {
@@ -624,6 +658,13 @@ impl App {
             fix(&mut nd.p.leaf_material);
             for (k, _) in nd.p.mat_list.iter_mut().chain(nd.p.ext_list.iter_mut()) {
                 fix(k);
+            }
+            for c in nd.p.contents.iter_mut() {
+                fix(&mut c.p.material);
+                fix(&mut c.p.leaf_material);
+                for (k, _) in c.p.mat_list.iter_mut().chain(c.p.ext_list.iter_mut()) {
+                    fix(k);
+                }
             }
         }
         let mut k = 0;

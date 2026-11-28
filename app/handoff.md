@@ -235,3 +235,67 @@ winprops.rs pane_input: active pane keeps the release frame; viewport_pick runs 
 - props.rs: Rows::text() with TEXT_FOCUS. props::typing() is checked by main keyboard(). The group panel shows when group_sel is set and sel is None.
 - treefile: [group] and [graph] sections.
 - Test hook TM_GRAPHDEMO=1.
+
+## Picture 95 (done)
+- cutout.rs: group() draws cards, plus icon_button() and the restyled title. The left column (side_w 200) has the mesh list (switch_to: apply_cutout, then open_cutout_editor) and the export card. New CutoutEditor fields export_kind and list_scroll; App.cutout_export_kind.
+- export.rs: write_groups() is shared; write_mesh_file(path, geom, name, material, kind).
+- PowerShell tip: single-quoted replacement strings can't contain a ' character; use the Edit tool for such code.
+
+## Picture 96 (done)
+- cutout.rs: near_edge() runs in AddPoints before the inside check.
+
+## Picture 97 (done)
+- app.rs: draw_thick_wires cap 1.5M; thick_segments(); mesh preview mesh_view (0..3) and mesh_preview_px (resizes mesh_rt).
+- viewnav.rs: draw_mesh_view_balls(); wire_ball is pub(crate).
+- cutout.rs: title bar 30 px, ty = r.y+38, Auto cutout card (auto_h 178) using App.cutout_auto.
+- textures.rs: auto_cutout_islands().
+- Note: a stray console window can cover screen grabs.
+
+## Picture 98 (done)
+- app.rs mesh preview: a sky gradient replaces the checker; wire widths are 1.6/1.3 px with no (ph/512) factor, in light grey. main.rs has the TM_MESHVIEW hook.
+- Picture 99 (done): cutout.rs has delete_req (row x + confirm, calling remove_mesh, now pub(crate)), App.cutout_side_w/cutout_auto_h with three drag handles, and ed.variant with Re-generate. textures.rs: auto_cutout_hulls(), cutout_from_hull(hull, points, margin, variant) and hull_of().
+- Picture 100 (done): cutout.rs has def_rect at 70%; ed.renaming (with rename_start and rename_rect) for list rename; a skip-straight checkbox (App.cutout_skip_straight) passed to textures::auto_cutout_hulls_ex; card splitters (App.cutout_anc_w, cutout_opt_w). A separate OS window for the editor isn't possible with macroquad (one window): explained to the person.
+- Picture 101 (done): textures.rs has solid_strip_lines(), straight_strips() and keep_out_of(), used after cutout_from_hull in both cutout.rs call sites. The cutout_auto default gap is 0.
+- Picture 102 (done): textures.rs has CUT_RES, coverage_mask() (max pooling with span), auto_cutout_pieces() (cells) and cutout_from_piece() / concave_try() (closing, contour trace, reduction, mitre offset). App.cutout_concavity; Points default 16. Fixed the rename cancel bug in cutout.rs.
+- Picture 103 (done): cutout canvas black when !show_opacity; textures::cut_middle() is the pivot; concave_try has rc (1-c)*7 and per-edge offset (edge_over). New mesh anchor (0.5, 0.5).
+- Screen grabs failed this session: Start-Process opens a console and the grabbed window comes out black. Not checked by picture; rebuild_check passes. The wheel zoom in cutout_canvas keeps the point under the mouse. The split divider uses ui.active hid("cutout.split") and App.cutout_exp_h.
+- Picture 106 (done):
+  - build.rs build_stamp() emits TREECRAFT_BUILD_DATE and TREECRAFT_REV and reruns when src changes.
+  - splash.rs has USER_MANUAL_URL, open_user_manual() (rundll32 url.dll on Windows) and draw_about() with the App.about: Option<f64> field; welcome_takes_input also covers about.
+  - appmenu.rs Help has 3 items; the old CONTROLS const and WEB_ITEMS may now be unused.
+  - Picture 107: the manual link is now https://github.com/mangoesart/TreeCraft/wiki (the .wiki.git address gave a 404 in the browser). Since 2026-11-28 it is https://mangoesart.github.io/TreeCraft/ (splash.rs USER_MANUAL_URL).
+  - TM_DIALOG=about opens it for screenshots. A grab at startup shows it off-centre because the window is still resizing.
+- Picture 108 (asset library, done):
+  - New module assets.rs: AssetLib, Link, AssetUi (App.assets), the browser, Save as Asset, import_asset, bring_materials, refresh_links, enforce_links, make_local, the previews, and Preferences > Asset Libraries (prefs page 9).
+  - treefile.rs now splits parse(text) -> TreeDoc from read(app). It adds write_asset, write_node, write_mesh, write_rest and load_slot_images. Node lines may carry link=path|src, and an [asset] section is read into TreeDoc.asset.
+  - model::Params now derives PartialEq, which the link check uses.
+  - App has links, assets, gen_body and graph_hits (graph_hits is filled in draw_generation).
+  - main.rs calls render_asset_previews (before drawing), draw_link_banner and draw_link_badges (around draw_dock), draw_asset_browser and draw_save_asset (after the variance window), and enforce_links (before undo_track). assets.typing() blocks shortcuts.
+  - Test hook TM_ASSETTEST=<dir> with TM_OPEN, TM_ASSETS=1 and --screenshot. It saves, appends and links assets and writes log.txt. All steps passed: 0 undoes while idle, 1 undo after a change, the link saved and read back, 2 pictures.
+  - Not tested with real mouse drags: dropping onto a node or empty graph space. The hook calls import_asset directly. Nor tested: the Preferences page clicks and the Save form typing.
+  - The person's picture was saved as picture-107 but is the 108th request; MECHANICS calls it picture 108.
+- Picture 109 (attachment picture-108.png, done):
+  - props.rs default page: action id 14 "Asset Browser" replaces the empty slot.
+  - appmenu.rs File menu has "Append scene..." and "Link scene...", which call App::add_scene_file(link) in assets.rs.
+  - The TM_ASSETTEST hook at frame 80 appends Trees/Pine.tcm as a whole scene: 6 generators, its trunk on the Tree. The file dialog itself is untested.
+- Picture 110 (attachment picture-109.png, done):
+  - scenetabs.rs: SceneSlot swaps a scene's fields whole; Tabs is App.tabs. It has switch_tab, new_tab, open_in_tab, open_tree_tab, close_tab, duplicate_tab, confirm_discard_all and draw_scene_tabs (called after menu_bar).
+  - Opening a scene goes through open_in_tab: open_tree, Recent files and the welcome recent list all use it. file_new makes a tab unless the scene is fresh. Ctrl+W / File > Close close the tab. Quitting uses confirm_discard_all.
+  - containers.rs: is_container (extra "Container"), transform_of, expand (flattens containers on a trunk or branch with ids from FLAT_BASE 0x40000000 + cid*4096; returns the ones on the Tree), fold_ids, grow_world (separate generate plus stand-in, transform merge), import_container, open_container_tab / leave_container_edit (EditCtx swaps nodes, view, groups, reroutes, links and undo), draw_container_tabs (in draw_dock), container_graph_input (double-click, before draw_dock), draw_container_marks, draw_container_panel (replaces props::draw_panel for a container), unpack_container.
+  - Params has new fields contents: Vec<Node> and source: String; Node derives PartialEq. treefile writes source= and contents= in write_node.
+  - App has tabs, container_tabs and edit. is_modified counts edit.main_modified. save_tree_to, confirm_discard and autosave/keep_session leave or skip the container edit.
+  - reparent refuses parents that are containers, and containers on leaves.
+  - Asset drops: Generation editor -> unconnected container at the drop point; viewport, double-click and menu -> container on the Tree.
+  - Test hook results: unconnected 0 extra tris; on the trunk +22440 tris; on the Tree at x 25 scale 2 +25500 tris, bounds to x 26.6; the tab edit was kept; the save/read round trip passed; new/switch/duplicate tabs worked.
+  - Not tested with real mouse input: tab dragging, the x and the right-click menu; double-click to open a container; dragging a container's socket onto a generator.
+  - Remove unused assets counts and renumbers the materials used inside containers (one level deep).
+- Picture 111 (attachment picture-110.png, done):
+  - containers.rs: expand returns (world, flats); place_flat(geo, flats) uses pp_elems/pp_ranges to move each copy (root element = topmost ancestor from the same container) and its hits; mark_selected sets alpha 128 on a selected container's flattened copies; merge(..., selected) does the same for world containers. Container tab style is the accent one, and the edit strip is removed.
+  - generate_with calls place_flat and mark_selected before fold_ids. hl = ctx.highlight.
+  - draw_dock: TABS[0] at top; TABS[1..] in a bottom strip (foot_y); the body loses 26 px.
+  - Test hook frames 30/31: 14080 lit vertices; after Rotation Z 60 and Position X 1.5 their middle moved 0.92.
+  - Not moved by place_flat: Show > Bones lines.
+- Picture 112 (attachment picture-111.png, done): flattening and place_flat/mark_selected are removed.
+  - containers.rs: expand returns Vec<Pending> { cid, place: Place::World(Mat4) | Place::OnGen{parent, copy, along, around, out, align, rot, scale}, contents, hidden }. resolve(geo, place) finds the pivot from geo.hits of the parent generator (arc length along its spine). grow_all places and grows each pending container (recursively for nested ones). The panel shows Along/Around/Out/On copy/Up-along when on a generator.
+  - Test hook: on the trunk it adds 25500 tris, the same as on the Tree (one exact copy); 16000 lit vertices when picked; Rotation Z 60 turned it about its pivot.
+  - Not checked by picture: how it looks next to the original asset; the screenshot's view doesn't show the container.

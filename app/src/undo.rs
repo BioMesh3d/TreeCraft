@@ -211,6 +211,10 @@ impl App {
 
     /// The tree differs from when it was last saved, opened or started.
     pub fn is_modified(&self) -> bool {
+        // inside a container's tab (picture 110): the whole tree's own state counts too
+        if self.edit.as_ref().map_or(false, |e| e.main_modified) {
+            return true;
+        }
         signature(self) != self.saved_sig
     }
     pub fn mark_saved(&mut self) {

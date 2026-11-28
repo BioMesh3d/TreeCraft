@@ -142,6 +142,29 @@ pub fn find_lod_files(chosen: &str) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
+    /// Picture 104: a long oval cutout has no sliver triangles (no inside edge running right past
+    /// a vertex): its smallest angle stays well above what the plain ear-clipping fan gives.
+    #[test]
+    fn cutout_triangles_have_no_slivers() {
+        use macroquad::prelude::vec2;
+        let n = 18;
+        let oval: Vec<_> = (0..n).map(|k| {
+            let a = k as f32 / n as f32 * std::f32::consts::TAU;
+            vec2(0.5 + 0.45 * a.cos(), 0.5 + 0.12 * a.sin())
+        }).collect();
+        let g = super::outline_geom_col(&oval, &[], vec2(0.5, 0.5), super::CutOpts::default());
+        let mut worst = 180.0f32;
+        for t in g.idx.chunks(3) {
+            let p = [g.pos[t[0] as usize], g.pos[t[1] as usize], g.pos[t[2] as usize]];
+            for i in 0..3 {
+                let (a, b, c) = (p[i], p[(i + 1) % 3], p[(i + 2) % 3]);
+                let ang = (b - a).normalize().dot((c - a).normalize()).clamp(-1.0, 1.0).acos().to_degrees();
+                worst = worst.min(ang);
+            }
+        }
+        assert!(worst > 6.0, "the thinnest triangle corner is {:.1} degrees", worst);
+    }
+
     #[test]
     fn improve_folding_puts_an_edge_on_the_fold_line() {
         use macroquad::prelude::vec2;
@@ -522,6 +545,10 @@ fn outline_geom_build(outline: &[Vec2], colors: &[[f32; 3]], inner: &[Vec2], inn
     let use_col = colors.len() == outline.len() && !colors.is_empty();
     let mut cols: Vec<[f32; 3]> = if use_col { colors.to_vec() } else { vec![] };
     let mut faces: Vec<[usize; 3]> = triangulate(&uvs);
+    // picture 104: the outline's own triangles flipped toward Delaunay too (outline edges kept),
+    // so no inside edge runs right past a vertex and leaves a thin sliver that distorts the surface
+    let n_out0 = uvs.len();
+    delaunay_flips(&uvs, &mut faces, n_out0);
     // inner points: each splits the triangle holding it, then edges are flipped toward a Delaunay
     // triangulation (never the outline's own edges), which always joins a point to its nearest
     // neighbour
