@@ -1038,3 +1038,91 @@ Estimated from the property names; the original's placement code for these modes
   - Then Rotation X/Y/Z and Scale about the pivot.
   - Saved as extra Container:Along / Around / Out / Copy / Align.
 - A picked container still lights up (vertex alpha 128) and has its ring in the Generation editor.
+
+## Node icons (picture 113)
+- Each generator's disc in the Generation editor shows a white symbol for what it makes, on a colour. These are TreeCraft's own drawings in the style the person showed (nodeicons.rs).
+  - Branch and trunk: a bold three-pronged fork on dark red (Header: Trunk / Branches default 0.55, 0.14, 0.10).
+  - Leaf: a tilted leaf with its midrib on sage green (default 0.58, 0.72, 0.50).
+  - Frond: a fern on teal (0.02, 0.45, 0.42).
+  - Cap: growth rings on orange (0.84, 0.55, 0.16).
+  - Decoration (Knot, Lump, Gash, Cavity, Peeling Bark, Shell): a knot on ochre (0.80, 0.63, 0.14).
+  - Spine-only generator: a dotted wave on black.
+  - Tree: the tree on blue (default 0.24, 0.44, 0.72).
+- Caps and decorations get extra Node:Icon (1 cap, 2 decoration) when the Add menu makes them. Older ones are recognised by their name (Cap, Knot, Lump... with _2 / copy endings).
+- The colour now fills 88% of the disc inside a thin dark rim.
+- Saved Node Editor header colours that were still the old defaults change to the new ones; colours the person changed stay.
+- TM_ICONS=1 draws all seven large for checking.
+
+## Picture 114
+- Viewport:
+  - Sky and ground: the horizon has no hard line. Over a soft band (22% of the viewport height, at least 40 px, from a quarter of that above the horizon) the horizon colour fades into the ground with a smoothstep. The sky is drawn in 180 strips.
+  - The world origin disc has a thin white ring (alpha 0.85, width camera distance x 0.0016, clamped to 0.01 .. 5% of the radius).
+- Dock:
+  - Generation, Materials and Meshes are all in a strip along the bottom; the Add / Actions / Randomize bar is at the top.
+  - When containers are open, a strip of tabs sits under that bar: "Tree" (the whole tree) then each container.
+- Icons:
+  - Knot: an oval knot.
+  - Lump: a rounded swelling with its shadow.
+  - Gash: a slanted cut with a dark slit and torn edges.
+  - Cavity: a hole with a thick rim, dark inside and darker deep in.
+  - All four on ochre; Peeling Bark and Shell keep the knot.
+  - Node:Icon codes: 1 cap, 2 knot, 3 lump, 4 gash, 5 cavity, 6 other decoration. The name is read first.
+- Fronds: an even width all along (straight edges) instead of 35% at the ends widening to 100% in the middle.
+- Cap (gen.rs make_cap) seals the tip of every branch it's on with a low dome (height 0.45 x the radius there) as wide as the branch, in its own material or else the branch's bark. Its texture runs in rings round the middle.
+- Gash and Cavity (gen.rs make_bark_mark) are cut into the bark instead of being cards:
+  - An oval wrapped round the branch at the placement, on the side its roll faces.
+  - A raised lip (8-10% of the radius); a gash's lip is torn (width wavers by up to 22%).
+  - A hollow lying just over the bark that darkens to 5% at its middle, since the branch's own bark isn't cut.
+  - Size comes from Leaves > Size x Size scalar, kept in proportion to the branch:
+    - Cavity: half-length min(size x 0.32, radius x 2); half-width min(size x 0.22, radius x 0.85).
+    - Gash: half-length min(size x 0.5, radius x 3.5); half-width min(size x 0.11, radius x 0.4).
+  - Material: its own, else the branch's bark.
+  - They stay shown when Show > Leaves is off.
+- Node mode on a leaf:
+  - The green Y ring now twists the leaf on its own axis (extra Node:Twist, x 180 degrees).
+  - The blue Z ring swings it sideways out of the plane it shares with its parent (Node:Swing, x 180 degrees). Before this, Z moved the leaf round its parent and Y did nothing.
+  - New controllers:
+    - Bend: a green ring at the tip on a magenta line. Dragging toward the leaf's face changes its own Curl (-3..3); dragging sideways changes Node:Bend side (-3..3), which pulls the tip across with yn^2.
+    - Fold: two yellow squares at the sides, mid-leaf, set the node's own Fold (-1..1) on both sides at once.
+    - Twist: a blue ring round the leaf's axis near its base; dragging round it twists the leaf from its pivot.
+
+## Picture 115
+- Each leaf's frame is recorded as it's made (TreeGeo.leaf_frames): pivot, the way it points, its side, its face, how far its mesh reaches along it and how wide it is.
+  - Node mode's Bend line and tip handle now run along the leaf to its real tip.
+  - The Fold handles sit at its sides, half its width out, halfway along.
+  - The Twist ring (radius 60% of the half-width, at least 8% of the length) is round its own axis at 20% of its length.
+  - The Bend side and the drag use the leaf's own side direction.
+  - The Node mode node for a leaf starts at its pivot and ends at its real tip (it used to end at its first anchor, or straight up).
+- Picking: a leaf's click area runs its whole length (7 points with radius half its width, at least 0.03), not a sphere at its base. A click or double-click anywhere on a leaf picks it, and a double-click centres the view there.
+  - Test with TM_PICKTEST: 89 of 93 leaves picked their own generator when clicked 60% along; the other 4 had a branch in front.
+- One click on empty space deselects everything at once: the generator, the box selection and the scene object. The earlier first-click-only-unhighlights step (picture 62) is gone.
+
+## Picture 116
+- Leaf picking: a leaf's click area is a thin line along its middle (as bent; radius size x 0.03, at least 0.01) plus a small ball (radius size x 0.06, at least 0.015) on each of up to about 40 of its own vertices.
+  - Before, it was a tube as wide as the whole mesh, so with wide twig meshes clicks in empty space picked the leaf and double-clicks centred on the wrong place.
+  - Grid test: 513 clicks across the viewport, none picked anything with no geometry within 25 px.
+- Leaf bend, like Freehand's bend controller:
+  - Node:Bend start (0..0.95, default 0) and Node:Bend end (start+0.05..1.5, default 1), both shares of the leaf's size along it.
+  - A point yn along the leaf moves by Curl (up) and Bend side (across) x size x 0.6 x profile(yn). The profile is 0 before the start, (yn-start)^2/(end-start) over the bend, then straight on: (end-start) + 2(yn-end).
+  - With start 0 and end 1 this is the old Curl (yn^2).
+  - Handles:
+    - The red square (Bend pivot) moves where the bend starts.
+    - The green ring (Bend handle, at the bend's end) bends it: toward the face is Curl, across is Bend side.
+    - Dragging the magenta rubber band between them slides the whole bend along the leaf.
+  - The band and the rest of the leaf's middle line (dashed) are drawn as the leaf is bent.
+- Fold: a yellow diamond pivot in the middle (halfway along the leaf) and a handle on each folded edge. The handles move with the fold, and dragging one folds both sides.
+- Twist: turns the leaf round its own axis by Node:Twist x 180 degrees at the tip, fading in from nothing at the pivot with a smoothstep (soft-selection falloff) instead of turning the whole leaf rigidly.
+  - The blue ring sits a fifth of the way along (radius 30% of the half-width, between 6% and 20% of the length) and turns with the twist there.
+
+## Picture 117
+- A leaf bends like a bow and never stretches (gen.rs leaf_arc, leaf_bend):
+  - Its middle line is straight from the pivot to Bend start, then a circular arc turning it by the whole bend angle as far as Bend end (at most 1), then straight on. Lengths along it are kept.
+  - Every point of the leaf is carried along that line and turned with it.
+  - The bend is a turn vector: generator Curl x 1.2 rad toward the leaf's face, plus Node mode's older Bend side x 1.2 across, plus Node:Bend angle (degrees) toward Node:Bend dir (degrees round from the side toward the face).
+  - Unit test: the bent middle line keeps length 1 within 0.001, and the tip turns by the whole angle.
+- Node mode's leaf bend controller is now Freehand's: a glowing cyan-to-green band along the bent middle line from a pink hinge (the pivot, Bend start) to a green knob with arrows (Bend end), with a tag showing the bend in degrees.
+  - Dragging the knob aims the band at the mouse: the bend is set so the arc's chord points there (the angle is twice the chord's angle off the leaf, at most 0.95 x 180 degrees). The generator's Curl is kept, and Node:Bend angle/dir make up the rest.
+  - Dragging the hinge moves where the bend starts. Dragging the band slides the whole bend along the leaf.
+  - Reach as in Freehand: knob 18 px, hinge 17 px, band 11 px.
+- Leaf picking also tests the click's ray against every triangle of every leaf as drawn (found from the element vertex ranges), so any part of a leaf card picks it.
+  - Test: clicks on the middle of 372 leaf triangles picked a leaf every time unless a branch was in front (0 picked nothing); the 513-click grid had 0 picks on empty space.

@@ -498,9 +498,9 @@ fn frame(app: &mut App, ui: &mut Ui, inp: Inp) -> bool {
     // TM_ICONS=1: every node icon large, for checking pictures (picture 66)
     if std::env::var("TM_ICONS").as_deref() == Ok("1") {
         use nodeicons::NodeIcon as I;
-        draw_rectangle(20.0, 120.0, 820.0, 150.0, Color::new(0.4, 0.4, 0.42, 1.0));
+        draw_rectangle(20.0, 120.0, 1160.0, 150.0, Color::new(0.4, 0.4, 0.42, 1.0));
         // picture 113: the generators' icons on their colours
-        let icons = [I::Tree, I::Branch, I::Leaf, I::Frond, I::Cap, I::Decor, I::Spine];
+        let icons = [I::Tree, I::Branch, I::Leaf, I::Frond, I::Cap, I::Decor, I::Spine, I::Gash, I::Cavity, I::Lump];
         let cols: Vec<Color> = icons.iter().map(|ic| nodeicons::icon_color(*ic).unwrap_or(match ic { I::Tree => app.prefs.color("node_tree"), I::Leaf => app.prefs.color("node_leaf"), _ => app.prefs.color("node_branch") })).collect();
         for (k, ic) in icons.iter().enumerate() {
             let (cx, cy) = (80.0 + k as f32 * 112.0, 195.0);
@@ -1208,6 +1208,8 @@ async fn main() {
         }
         frames += 1;
         assets::test_hook(&mut app, frames);
+        assets::deco_test(&mut app, frames);
+        app.pick_test(frames);
         if !app.shot_queue.is_empty() {
             let (path, _, _) = app.shot_queue.remove(0);
             if !path.as_os_str().is_empty() {

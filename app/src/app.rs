@@ -1426,22 +1426,30 @@ impl App {
             } else {
                 r.y + r.h * 0.5 - r.h * 0.5 * p.tan() / (self.cam.fov.to_radians() * 0.5).tan()
             };
-            let steps = 48;
+            // picture 114: the ground fades into the sky over a soft band (no hard horizon line)
+            let steps = 180;
+            let band = (r.h * 0.22).max(40.0);
+            let smooth = |x: f32| {
+                let x = x.clamp(0.0, 1.0);
+                x * x * (3.0 - 2.0 * x)
+            };
             for i in 0..steps {
                 let y0 = r.y + r.h * i as f32 / steps as f32;
                 let ym = y0 + r.h / steps as f32 * 0.5;
-                let c = if ym < hy {
+                let skyc = {
                     let t = ((hy - ym) / (r.h * 0.7)).clamp(0.0, 1.0).sqrt();
                     Color::new(hor.r + (sky.r - hor.r) * t, hor.g + (sky.g - hor.g) * t, hor.b + (sky.b - hor.b) * t, 1.0)
-                } else {
+                };
+                let gndc = {
                     let t = ((ym - hy) / (r.h * 0.8)).clamp(0.0, 1.0);
                     Color::new(gnd.r * (1.0 - 0.12 * t), gnd.g * (1.0 - 0.12 * t), gnd.b * (1.0 - 0.12 * t), 1.0)
                 };
-                draw_rectangle(r.x, y0, r.w, r.h / steps as f32 + 1.0, c);
-            }
-            // a crisp horizon line
-            if hy > r.y && hy < r.y + r.h {
-                draw_rectangle(r.x, hy - 1.0, r.w, 2.0, Color::new(hor.r, hor.g, hor.b, 1.0));
+                // a little above the horizon the sky is already hazy; below it the haze thins
+                // into the ground
+                let k = smooth((ym - (hy - band * 0.25)) / band);
+                let mix = |a: f32, b: f32| a + (b - a) * k;
+                let base = if ym < hy - band * 0.25 { skyc } else { Color::new(mix(hor.r, gndc.r), mix(hor.g, gndc.g), mix(hor.b, gndc.b), 1.0) };
+                draw_rectangle(r.x, y0, r.w, r.h / steps as f32 + 1.0, base);
             }
             return;
         }
@@ -1481,7 +1489,9 @@ impl App {
             };
             let ext = (self.bounds.1 - self.bounds.0).length();
             let rad = (ext * 0.1).clamp(2.5, 40.0);
-            render::draw_disc(rad, (self.cam.dist * 0.0008).max(0.004), fill, Color::new(0.0, 0.0, 0.0, 0.0), 0.0);
+            // picture 114: a thin white ring round it
+            let ring_w = (self.cam.dist * 0.0016).clamp(0.01, rad * 0.05);
+            render::draw_disc(rad, (self.cam.dist * 0.0008).max(0.004), fill, Color::new(1.0, 1.0, 1.0, 0.85), ring_w);
         }
         if self.show_grid && !pure {
             let p = &self.prefs;
@@ -2232,7 +2242,8 @@ impl App {
         let mut shown = self.nodes.clone();
         for n in &mut shown {
             // (picture 105) Show > Leaves hides leaf generators, Show > Fronds the frond ones
-            if n.kind == Kind::Leaf {
+            // (picture 114: not gashes and cavities - they're cut into the bark)
+            if n.kind == Kind::Leaf && !matches!(gen::deco_kind(n), 4 | 5) {
                 let frond = gen::pex(&n.p, "Leaves:Frond", 0.0) > 0.5;
                 if (frond && !self.show_other[0]) || (!frond && !self.show_leaves) {
                     n.hidden = true;
@@ -2511,31 +2522,23 @@ impl App {
     // ------------------------------------------------------------------ dock
     pub fn draw_dock(&mut self, ui: &mut Ui, r: Rect) {
         draw_rectangle(r.x, r.y, r.w, r.h, C_PANEL);
-        draw_rectangle(r.x, r.y, r.w, 26.0, C_PANEL2);
-        // picture 111: Generation (and the containers' tabs) along the top, Materials and Meshes
-        // along the bottom
+        // picture 114: Generation, Materials and Meshes along the bottom, like the original; the
+        // Add / Actions / Randomize bar at the top, and under it, when containers are open, a
+        // strip of tabs: the whole tree, then each container
         let foot_y = r.y + r.h - 26.0;
         draw_rectangle(r.x, foot_y, r.w, 26.0, C_PANEL2);
         draw_line(r.x, foot_y, r.x + r.w, foot_y, 1.0, C_LINE);
-        let mut x = r.x;
         let mut fx = r.x;
-        let mut top_end = r.x;
         for (i, t) in TABS.iter().enumerate() {
             let w = ui.text_w(t, 13.0) + 20.0;
-            let tr = if i == 0 {
-                Rect::new(x, r.y, w, 26.0)
-            } else {
-                let tr = Rect::new(fx, foot_y, w, 26.0);
-                fx += w;
-                tr
-            };
+            let tr = Rect::new(fx, foot_y, w, 26.0);
+            fx += w;
             ui.record(&format!("tab:{}", t), tr);
             let hot = ui.hover(tr);
             // the app's main-tab look (pictures 61, 62): the pick filled with the accent and lit
             // along its top
             let pill = Rect::new(tr.x + 2.0, tr.y + 2.0, tr.w - 4.0, tr.h - 4.0);
-            // (picture 110: while a container's tab is shown, Generation isn't the picked tab)
-            let on = i == self.tab && !(i == 0 && self.edit.is_some());
+            let on = i == self.tab;
             if on {
                 draw_round_rect(pill, 4.0, C_ACCENT);
                 draw_rectangle(pill.x + 3.0, pill.y, pill.w - 6.0, 2.0, Color::new(1.0, 1.0, 1.0, 0.85));
@@ -2544,28 +2547,48 @@ impl App {
             }
             ui.text_center(t, tr, 13.0, if on || hot { WHITE } else { C_TEXT_DIM });
             if hot && ui.inp.l_pressed {
-                if i == 0 {
-                    // the whole tree again
-                    self.leave_container_edit();
-                }
                 self.tab = i;
             }
-            if i == 0 {
-                x += w;
-                top_end = x;
-            }
         }
-        // the containers opened in tabs of their own (picture 110)
-        self.draw_container_tabs(ui, top_end + 4.0, r.y, r.x + r.w - 4.0);
-        let tb = Rect::new(r.x, r.y + 26.0, r.w, 30.0);
-        let body = Rect::new(r.x, r.y + 56.0, r.w, r.h - 56.0 - 26.0);
+        let tb = Rect::new(r.x, r.y, r.w, 30.0);
+        let mut top = r.y + 30.0;
+        if self.tab == 0 && !self.container_tabs.is_empty() {
+            // the tabs strip under the bar: the whole tree first
+            let sy = top;
+            draw_rectangle(r.x, sy, r.w, 26.0, C_PANEL2);
+            let name = "Tree";
+            let w = ui.text_w(name, 12.5) + 40.0;
+            let tr = Rect::new(r.x + 2.0, sy, w, 26.0);
+            ui.record("ctab:Tree", tr);
+            let hot = ui.hover(tr);
+            let pill = Rect::new(tr.x + 2.0, tr.y + 2.0, tr.w - 4.0, tr.h - 4.0);
+            let on = self.edit.is_none();
+            if on {
+                draw_round_rect(pill, 4.0, C_ACCENT);
+                draw_rectangle(pill.x + 3.0, pill.y, pill.w - 6.0, 2.0, Color::new(1.0, 1.0, 1.0, 0.85));
+            } else if hot {
+                draw_round_rect(pill, 4.0, C_BTN_HOT);
+            }
+            crate::nodeicons::draw(crate::nodeicons::NodeIcon::Tree, pill.x + 11.0, pill.y + pill.h * 0.5, 8.0, C_ACCENT, 1.0);
+            ui.text(name, pill.x + 22.0, pill.y + 4.0, 12.5, if on || hot { WHITE } else { C_TEXT_DIM });
+            if hot {
+                ui.tooltip = Some("The whole tree".into());
+            }
+            if hot && ui.inp.l_pressed {
+                self.leave_container_edit();
+                ui.inp.l_pressed = false;
+            }
+            self.draw_container_tabs(ui, tr.x + tr.w + 2.0, sy, r.x + r.w - 4.0);
+            draw_line(r.x, sy + 26.0, r.x + r.w, sy + 26.0, 1.0, C_LINE);
+            top += 26.0;
+        }
+        let body = Rect::new(r.x, top, r.w, foot_y - top);
         match self.tab {
             0 => self.draw_generation(ui, tb, body),
             1 => self.draw_materials(ui, tb, body),
             _ => self.draw_meshes(ui, tb, body),
         }
     }
-
     fn toolbar(&mut self, ui: &mut Ui, tb: Rect, key: &str, add_tree: Vec<MenuItem>, act_items: &[&str], randomize: bool) -> (Option<Vec<usize>>, Option<usize>, bool) {
         let addk = format!("{}.add", key);
         let actk = format!("{}.actions", key);

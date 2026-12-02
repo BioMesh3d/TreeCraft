@@ -299,3 +299,30 @@ winprops.rs pane_input: active pane keeps the release frame; viewport_pick runs 
   - containers.rs: expand returns Vec<Pending> { cid, place: Place::World(Mat4) | Place::OnGen{parent, copy, along, around, out, align, rot, scale}, contents, hidden }. resolve(geo, place) finds the pivot from geo.hits of the parent generator (arc length along its spine). grow_all places and grows each pending container (recursively for nested ones). The panel shows Along/Around/Out/On copy/Up-along when on a generator.
   - Test hook: on the trunk it adds 25500 tris, the same as on the Tree (one exact copy); 16000 lit vertices when picked; Rotation Z 60 turned it about its pivot.
   - Not checked by picture: how it looks next to the original asset; the screenshot's view doesn't show the container.
+- Picture 113 (attachment picture-112.png, done):
+  - nodeicons.rs has new kinds Cap, Decor and Spine, plus icon_for(node), template_icon(name) and icon_color(icon). New drawings fork, leaf2, rings, knot and spine; the old branch/leaf drawings were removed.
+  - app.rs draw_generation uses icon_for and icon_color for the header colour. gen_add marks extra Node:Icon. The spine-only yellow badge only shows in box style. The circle disc is 0.88 of the radius.
+  - prefs.rs: new node_* defaults, migrated from the old defaults on load.
+  - Checked with the TM_ICONS screenshot: all seven icons read clearly, and the graph showed red forks and a blue Tree.
+- Picture 114 (attachment picture-113.png, a 10000 px wide strip; cut into 5 parts to read it):
+  - app.rs: draw_viewport_bg has a soft horizon band; the origin disc's ring; draw_dock was rewritten (TABS at the bottom, toolbar at the top, then a "Tree" + container tabs strip).
+  - nodeicons.rs: Gash, Cavity and Lump icons.
+  - gen.rs: deco_kind (pub), make_cap and make_bark_mark. A Cap is handled before the placements loop (one per parent spine). Gash/Cavity are taken before the kind match. The frond has an even width. make_leaf handles Node:Swing, Node:Twist and Node:Bend side.
+  - editmodes.rs: LeafHandles in NodeGizmo, hit codes 7 Bend, 8 Fold, 9 Twist; for leaves, 5 is Twist and 6 is Swing.
+  - The leaf-hiding loops in generate_with and grow_world skip deco 4/5.
+  - Test hook TM_DECOTEST=<log> (with TM_OPEN) adds Cap, Gash and Cavity, then aims the camera and light at the marks. The screenshot showed a dark cavity with a rim and a long slit gash. The Cap made 1 dome per branch (not looked at by picture).
+  - Not checked by picture: the leaf Bend/Fold/Twist handles and the corrected Z ring (compiled and wired only); the frond; the horizon band (seen only at a pitch where the horizon was off screen).
+- Picture 115 (attachment picture-114.png, done):
+  - gen.rs: LeafFrame and TreeGeo.leaf_frames / last_leaf. make_leaf records the frame; the Kind::Leaf caller uses it for geo.nodes (real tip) and hits (7 points along the leaf). PivotPainter still uses the old tip. Node:Bend side now uses the leaf's right.
+  - editmodes.rs: the leaf handles use leaf_frames. viewport_pick deselects everything on one empty click. pick_test is the TM_PICKTEST hook (it builds Trunk/Big Branches/Leaf Mesh in an empty scene, tests clicks, then shows Node mode on a leaf).
+  - Checked by screenshot: the handles lie along the leaf.
+  - Not tested with a real mouse: dragging the handles; double-click centring (the click-area fix is tested through node_under only).
+- Picture 116 (attachment picture-115.png, done):
+  - gen.rs: LeafFrame has size, curl, side, b_start, b_end, fold and twist, plus spine_at, dir_at and tip_yn. New bend_range, bend_profile and twist_falloff. make_leaf bends with the profile and twists per vertex with falloff (the rigid nrm twist was removed) and records last_leaf_pts. Leaf hits are the middle line plus point balls.
+  - editmodes.rs: LeafHandles was rebuilt (f, pivot, tip, band, before, after, fold, fold_c, twist, twist_c); leaf_axes and leaf_handles; hit codes 7 handle, 10 pivot, 11 band, 8 fold, 9 twist. base_of defaults Node:Bend end to 1. The pick_test grid counts false picks, and pick_test bends, folds and twists the Node mode leaf for the picture.
+  - Checked: grid test 0 false picks; screenshot shows the band curving from pivot to handle with the fold diamond and handles.
+  - Not done with a real mouse: dragging the handles.
+- Picture 117 (attachment picture-116.png, done):
+  - gen.rs: LeafFrame now has theta and bdir (instead of curl and side), with arc, spine_at and dir_at; there are leaf_bend, leaf_arc and a leaf_bend_tests unit test. bend_profile was removed. The make_leaf loop carries points on the arc and turns them, and reach/width come from the unbent mesh.
+  - editmodes.rs: draw_bend_widget (Freehand's look) is drawn for the leaf. Drag 7 aims the band (screen_to_plane) and writes Node:Bend angle/dir. ray_triangle plus the leaf triangle pass in node_under. pick_test adds a triangle-centre click test.
+  - Not done with a real mouse: dragging the controller; how it feels.

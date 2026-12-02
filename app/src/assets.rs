@@ -1911,6 +1911,74 @@ thread_local! {
     static ASSET_NAME_FOCUS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
+/// TM_DECOTEST=1 (with TM_OPEN): adds a Cap on the first branch generator, a Gash and a Cavity on
+/// the trunk and Fronds on a branch, as the Add menu makes them, then frames the trunk (picture
+/// 114, for checking by picture).
+pub fn deco_test(app: &mut App, frame: usize) {
+    let Ok(out) = std::env::var("TM_DECOTEST") else { return };
+    if frame == 30 {
+        let mut s = String::new();
+        for n in app.nodes.iter().filter(|n| ["Cap", "Gash", "Cavity", "Fronds"].contains(&n.name.as_str())) {
+            let hits: Vec<String> = app.geo.as_ref().map_or(vec![], |g| g.hits.iter().filter(|h| h.0 == n.id).map(|h| format!("{:.2?} r {:.2?}", h.2.first(), h.3.first())).collect());
+            s.push_str(&format!("{} id {} parent {:?} count {:?} hits {:?}\n", n.name, n.id, n.parent, app.per_node.get(&n.id), hits));
+        }
+        // look straight at the gash and cavity, from outside the trunk
+        let g = app.geo.as_ref();
+        let mark = |name: &str| app.nodes.iter().find(|n| n.name == name).and_then(|n| g?.hits.iter().find(|h| h.0 == n.id)).and_then(|h| h.2.first().copied());
+        let trunk = app.nodes.iter().find(|n| n.kind == Kind::Trunk).map(|n| n.id);
+        if let (Some(a), Some(b), Some(tid)) = (mark("Gash"), mark("Cavity"), trunk) {
+            let mid = (a + b) * 0.5;
+            let near = g.and_then(|g| g.hits.iter().find(|h| h.0 == tid)).and_then(|h| h.2.iter().min_by(|p, q| p.distance(mid).partial_cmp(&q.distance(mid)).unwrap()).copied()).unwrap_or(mid);
+            let d = (mid - near) * vec3(1.0, 0.0, 1.0);
+            let d = d.normalize_or(Vec3::Z);
+            app.cam.yaw = d.x.atan2(d.z);
+            app.cam.pitch = 0.12;
+            app.cam.target = mid;
+            app.cam.dist = 0.55;
+            app.select(Sel::None);
+            app.light.azimuth = app.cam.yaw.to_degrees() + 25.0;
+            app.light.elevation = 30.0;
+            app.dirty = true;
+            s.push_str(&format!("looking at {:.2?} from {:.2?}\n", mid, d));
+        }
+        let _ = std::fs::write(&out, s);
+        return;
+    }
+    if frame != 8 {
+        return;
+    }
+    let trunk = app.nodes.iter().find(|n| n.kind == Kind::Trunk).map(|n| n.id);
+    let branch = app.nodes.iter().find(|n| n.kind == Kind::Branch).map(|n| n.id);
+    for (folder, name, parent) in [("", "Cap", branch), ("Decorations", "Gash", trunk), ("Decorations", "Cavity", trunk)] {
+        let trail: Vec<String> = if folder.is_empty() { vec![name.to_string()] } else { vec![folder.to_string(), name.to_string()] };
+        let (Some(makes), Some(parent)) = (crate::templates::make(&trail), parent) else { continue };
+        for mk in makes {
+            if let crate::templates::Make::Gen(t) = mk {
+                let id = app.add_node(t.kind, parent);
+                if let Some(n) = app.nodes.iter_mut().find(|n| n.id == id) {
+                    n.name = t.name.clone();
+                    crate::templates::apply(&mut n.p, &t);
+                    n.p.neutralize();
+                    if let Some(code) = crate::nodeicons::template_icon(&t.name) {
+                        n.p.extra.insert("Node:Icon".into(), code);
+                    }
+                    if name == "Gash" || name == "Cavity" {
+                        n.p.leaf_size = 1.2;
+                        n.p.first = 0.15;
+                        n.p.last = 0.35;
+                    }
+                }
+            }
+        }
+    }
+    app.show_leaves = false;
+    app.dirty = true;
+    app.regenerate();
+    app.frame_tree();
+    app.cam.dist *= 0.35;
+    app.cam.target.y *= 0.45;
+}
+
 /// How many times a linked generator's change was undone (for the check below).
 static REVERTS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
 static TEST_CID: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);

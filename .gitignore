@@ -1,0 +1,13 @@
+# Files Git should not track or upload to GitHub
+
+# Rust build output: made again by `cargo build` (several GB of temporary files)
+target/
+*.pdb
+
+# Google Drive's temporary folders
+.tmp.drivedownload/
+.tmp.driveupload/
+
+# Windows clutter
+Thumbs.db
+desktop.ini

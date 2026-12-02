@@ -154,8 +154,128 @@ pub struct TreeGeo {
     pub pp_elems: Vec<PPElem>,
     /// Which drawn vertices belong to which element: (material, chunk, first vertex, end, key).
     pub pp_ranges: Vec<(usize, usize, usize, usize, (u32, usize))>,
+    /// Picture 115: each leaf's own frame as made (generator, number) - Node mode's Bend, Fold
+    /// and Twist sit on it, and a click anywhere along it picks the leaf.
+    pub leaf_frames: HashMap<(u32, usize), LeafFrame>,
+    /// The frame of the leaf make_leaf made last, and a spread of its points (taken by its caller).
+    last_leaf: Option<LeafFrame>,
+    last_leaf_pts: Vec<Vec3>,
     /// The element each spine (by its index in the spine list) became.
     pp_of_spine: HashMap<usize, (u32, usize)>,
+}
+
+/// A leaf as made: its pivot, the way it points (out), its side (right) and face (nrm), how far it
+/// reaches along `out` and how wide it is across `right`.
+#[derive(Clone, Copy, Debug)]
+pub struct LeafFrame {
+    pub base: Vec3,
+    pub out: Vec3,
+    pub right: Vec3,
+    pub nrm: Vec3,
+    pub len: f32,
+    pub width: f32,
+    /// Picture 117: what shaped it - its size; its bend, an arc turning it by `theta` (radians)
+    /// toward `bdir` (across the leaf) between `b_start` and `b_end` (shares of its size along
+    /// it), straight on after; its Fold and Twist (x 180 degrees) - so Node mode's controllers
+    /// sit on the leaf as bent.
+    pub size: f32,
+    pub theta: f32,
+    pub bdir: Vec3,
+    pub b_start: f32,
+    pub b_end: f32,
+    pub fold: f32,
+    pub twist: f32,
+}
+
+impl LeafFrame {
+    /// Where the leaf's middle line is `l` (tree units) along it, and how it's turned there.
+    pub fn arc(&self, l: f32) -> (Vec3, Quat) {
+        leaf_arc(self.base, self.out, self.bdir, self.theta, self.b_start * self.size, self.b_end * self.size, l)
+    }
+    /// A point on the leaf's middle line `yn` of its size along it (0 the pivot), as bent.
+    pub fn spine_at(&self, yn: f32) -> Vec3 {
+        self.arc(yn * self.size).0
+    }
+    /// The leaf's direction there (toward the tip).
+    pub fn dir_at(&self, yn: f32) -> Vec3 {
+        (self.arc(yn * self.size).1 * self.out).normalize_or(self.out)
+    }
+    /// How far along (in shares of its size) its tip reaches.
+    pub fn tip_yn(&self) -> f32 {
+        self.len / self.size.max(0.001)
+    }
+}
+
+/// Node mode's bend range on a leaf: where it starts and where it's full (shares of its size).
+pub fn bend_range(p: &Params) -> (f32, f32) {
+    let s = pex(p, "Node:Bend start", 0.0).clamp(0.0, 0.95);
+    let e = pex(p, "Node:Bend end", 1.0).clamp(s + 0.05, 1.0);
+    (s, e)
+}
+
+/// A leaf's whole bend (picture 117) as an angle (radians) and a direction across it: its
+/// generator's Curl (toward its face, 1 = about 69 degrees), Node mode's older Bend side (across),
+/// and Node mode's own bend (Node:Bend angle in degrees toward Node:Bend dir, degrees round the
+/// leaf from its side toward its face), added as turns.
+pub fn leaf_bend(p: &Params, right: Vec3, nrm: Vec3) -> (f32, Vec3) {
+    let side = pex(p, "Node:Bend side", 0.0);
+    let ang = pex(p, "Node:Bend angle", 0.0).to_radians();
+    let dir = pex(p, "Node:Bend dir", 0.0).to_radians();
+    let b = nrm * (p.curl * 1.2) + right * (side * 1.2) + (right * dir.cos() + nrm * dir.sin()) * ang;
+    let t = b.length();
+    if t < 1e-5 {
+        (0.0, nrm)
+    } else {
+        (t, b / t)
+    }
+}
+
+#[cfg(test)]
+mod leaf_bend_tests {
+    use super::*;
+
+    /// Bending a leaf keeps its length (picture 117: it mustn't stretch).
+    #[test]
+    fn bending_keeps_the_leaf_length() {
+        let (out, d) = (Vec3::Y, Vec3::X);
+        for theta in [0.3f32, 1.2, 2.5] {
+            let pts: Vec<Vec3> = (0..=200).map(|k| leaf_arc(Vec3::ZERO, out, d, theta, 0.3, 0.8, k as f32 / 200.0).0).collect();
+            let len: f32 = pts.windows(2).map(|w| w[0].distance(w[1])).sum();
+            assert!((len - 1.0).abs() < 1e-3, "length {} at {}", len, theta);
+            // and the tip turns by the whole bend
+            let (_, q) = leaf_arc(Vec3::ZERO, out, d, theta, 0.3, 0.8, 1.0);
+            assert!(((q * out).angle_between(out) - theta).abs() < 1e-3);
+        }
+    }
+}
+
+/// The middle line of a leaf bent like a bow (picture 117): straight from its pivot to `s`, a
+/// circular arc turning it by `theta` toward `d` from `s` to `e`, straight on after; returns the
+/// point `l` along it and the turn there. Lengths are kept, so the leaf never stretches.
+pub fn leaf_arc(base: Vec3, out: Vec3, d: Vec3, theta: f32, s: f32, e: f32, l: f32) -> (Vec3, Quat) {
+    if theta.abs() < 1e-5 || l <= s {
+        return (base + out * l, Quat::IDENTITY);
+    }
+    let w = (e - s).max(1e-4);
+    let k = theta / w;
+    let axis = out.cross(d).normalize_or(any_perp(out));
+    let at = |ll: f32| -> Vec3 {
+        let phi = k * (ll - s);
+        base + out * s + (out * phi.sin() + d * (1.0 - phi.cos())) / k
+    };
+    if l <= e {
+        (at(l), Quat::from_axis_angle(axis, k * (l - s)))
+    } else {
+        let tip = out * theta.cos() + d * theta.sin();
+        (at(e) + tip * (l - e), Quat::from_axis_angle(axis, theta))
+    }
+}
+
+/// The share of the leaf's Twist at `yn` along it: none at the pivot, all of it by the tip,
+/// easing in and out like a soft selection.
+pub fn twist_falloff(yn: f32) -> f32 {
+    let x = yn.clamp(0.0, 1.0);
+    x * x * (3.0 - 2.0 * x)
 }
 
 /// One PivotPainter2 element: a branch (its spine) or a leaf. Its pivot is where it starts, its
@@ -602,6 +722,29 @@ fn process(
         let mut inst = 0usize;
         // where this generator's kept children start (Knockout > Proximity)
         let mut kept: Vec<Vec3> = vec![];
+        // picture 114: a Cap seals the tip of every branch it's on with a dome, one per branch
+        if child.kind.makes_spines() && deco_kind(child) == 1 {
+            for parent in parents.iter() {
+                let ParentRef::Spine(i) = *parent else { continue };
+                let me = inst;
+                inst += 1;
+                if child.p.node_edits.get(&me).map_or(false, |e| e.hidden) {
+                    continue;
+                }
+                if shown && ctx.show_branches {
+                    let mat = if child.p.material < ctx.materials.len() { child.p.material } else { spines[i].mat };
+                    let mark = geo.pp_mark();
+                    let top = make_cap(&spines[i], col, mat, 0.45, geo);
+                    geo.pp_since(&mark, (child.id, me));
+                    let base = spines[i].pts[spines[i].pts.len() - 1];
+                    geo.nodes.push((child.id, me, base, top));
+                    geo.hits.push((child.id, me, vec![base, top], vec![spines[i].rad[spines[i].rad.len() - 1].max(0.05); 2]));
+                }
+                count += 1;
+            }
+            geo.per_node.insert(child.id, count);
+            continue;
+        }
         for (pi, parent) in parents.iter().enumerate() {
             // Generation:Anchors: only the chosen anchor (fns 0x14024b880, 0x1402456e0)
             if let ParentRef::Anchor(ai) = parent {
@@ -677,6 +820,21 @@ fn process(
                     ParentRef::Spine(_) => (t + edit.map_or(0.0, |e| e.slide)).clamp(0.0, 1.0),
                     _ => t,
                 };
+                // picture 114: a Gash or Cavity is cut into the bark, not a card
+                if child.kind == Kind::Leaf && shown {
+                    let dk = deco_kind(child);
+                    if let (4 | 5, ParentRef::Spine(i)) = (dk, *parent) {
+                        let size = (p.leaf_size * p.size_scalar).max(0.02);
+                        let mat = if p.material < ctx.materials.len() { p.material } else { spines[i].mat };
+                        let mark = geo.pp_mark();
+                        let c = make_bark_mark(&spines[i], t, roll, size, dk, col, mat, child.id as u64 * 131 + me as u64, geo);
+                        geo.pp_since(&mark, (child.id, me));
+                        geo.nodes.push((child.id, me, c, c + spines[i].frame(t.min(1.0)).0 * size * 0.3));
+                        geo.hits.push((child.id, me, vec![c], vec![size * 0.4]));
+                        count += 1;
+                        continue;
+                    }
+                }
                 match child.kind {
                     Kind::Trunk | Kind::Branch => {
                         let roll = roll + pex(p, "Spine:Orientation:Roll", 0.0) * 2.0 * PI;
@@ -842,15 +1000,38 @@ fn process(
                             ParentRef::Ground => base_pos,
                         };
                         let tip = frames.first().map_or(at + Vec3::Y * p.leaf_size.max(0.1) * 0.5, |f| f.pos);
-                        geo.nodes.push((child.id, me, at, tip));
+                        // picture 115: the leaf as made - its real tip for Node mode, and a click
+                        // anywhere along it picks it
+                        let lf = geo.last_leaf.take();
+                        let node_tip = lf.map_or(tip, |f| f.spine_at(f.tip_yn()));
+                        geo.nodes.push((child.id, me, lf.map_or(at, |f| f.base), node_tip));
+                        if let Some(f) = lf {
+                            geo.leaf_frames.insert((child.id, me), f);
+                        }
                         // PivotPainter2: the leaf, from where it sits toward its tip
                         {
                             let ps = if let ParentRef::Spine(i) = *parent { Some(i) } else { None };
                             let side = ps.map_or(Vec3::X, |i| spines[i].frame(t.min(1.0)).0);
                             geo.pp_add((child.id, me), at, tip, side, (p.leaf_size * p.size_scalar).max(0.02), ps);
                         }
-                        let lr = (p.leaf_size * p.size_scalar).max(0.1) * 0.8;
-                        geo.hits.push((child.id, me, vec![at], vec![lr]));
+                        match lf {
+                            Some(f) => {
+                                // picture 116: a thin line along the leaf's middle (as bent) and a
+                                // small ball on each of a spread of its own points - a click
+                                // counts on the leaf, not round it
+                                let tip = f.tip_yn().max(0.05);
+                                let line: Vec<Vec3> = (0..=8).map(|k| f.spine_at(tip * k as f32 / 8.0)).collect();
+                                geo.hits.push((child.id, me, line, vec![(f.size * 0.03).max(0.01); 9]));
+                                let r = (f.size * 0.06).max(0.015);
+                                for q in std::mem::take(&mut geo.last_leaf_pts) {
+                                    geo.hits.push((child.id, me, vec![q], vec![r]));
+                                }
+                            }
+                            None => {
+                                let lr = (p.leaf_size * p.size_scalar).max(0.1) * 0.8;
+                                geo.hits.push((child.id, me, vec![at], vec![lr]));
+                            }
+                        }
                         for fr in frames {
                             anchors.push(fr);
                             new_spines.push(ParentRef::Anchor(anchors.len() - 1));
@@ -2329,7 +2510,7 @@ fn skin_tube(s0: &Spine, p: &Params, col: [u8; 4], geo: &mut TreeGeo, trunk: boo
 
 /// A frond (picture 65): a flat card laid along the parent's spine from `a` to `b`, in the plane of
 /// the spine and its side direction, so it bends wherever the parent bends. Width = Leaves > Size x
-/// Size scalar, widest in the middle and 35% of that at both ends (an estimate). Texture: U across,
+/// Size scalar, the same all along (picture 114: straight edges). Texture: U across,
 /// V along the card.
 fn make_frond(s: &Spine, a: f32, b: f32, p: &Params, col: [u8; 4], geo: &mut TreeGeo) {
     let steps = ((s.pts.len() as f32 * (b - a)).ceil() as usize).clamp(6, 64);
@@ -2344,7 +2525,9 @@ fn make_frond(s: &Spine, a: f32, b: f32, p: &Params, col: [u8; 4], geo: &mut Tre
         let t = a + (b - a) * f;
         let (_tn, side, nrm) = s.frame(t);
         let c = s.point(t);
-        let w = half * (0.35 + 0.65 * (PI * f).sin()) * p.scale_x.max(0.01);
+        // picture 114: an even width all along (straight edges, as the original's frond ribbon)
+        let w = half * p.scale_x.max(0.01);
+        let _ = f;
         let l = c - side * w;
         let r = c + side * w;
         ch.v.push(vtx(l, vec2(0.0, 1.0 - f), col, nrm, 1.0));
@@ -2363,6 +2546,127 @@ fn make_frond(s: &Spine, a: f32, b: f32, p: &Params, col: [u8; 4], geo: &mut Tre
     }
 }
 
+/// What a generator decorates (picture 114), from its Add menu mark or its name: 1 a cap, 4 a
+/// gash, 5 a cavity (0 none).
+pub fn deco_kind(n: &Node) -> i32 {
+    crate::nodeicons::template_icon(&n.name).or_else(|| n.p.extra.get("Node:Icon").copied()).map_or(0, |v| v as i32)
+}
+
+/// Picture 114: a cap - a low rounded dome sealing a branch's tip, as wide as the branch there,
+/// in its bark; its texture runs in rings round the middle like a cut end.
+fn make_cap(s: &Spine, col: [u8; 4], mat: usize, height: f32, geo: &mut TreeGeo) -> Vec3 {
+    let n = s.pts.len();
+    let (p, t) = (s.pts[n - 1], s.tan[n - 1].normalize_or(Vec3::Y));
+    let r = s.rad[n - 1].max(0.002);
+    let u = any_perp(t);
+    let v = t.cross(u).normalize_or_zero();
+    let (rings, seg) = (6usize, 16usize);
+    let mg = geo.mats.entry(mat).or_default();
+    let ch = mg.chunk_for((rings + 1) * (seg + 1));
+    let start = ch.v.len();
+    for k in 0..=rings {
+        let lat = k as f32 / rings as f32 * PI * 0.5;
+        for m in 0..=seg {
+            let ph = m as f32 / seg as f32 * 2.0 * PI;
+            let ring = u * ph.cos() + v * ph.sin();
+            let pos = p + ring * (r * lat.cos()) + t * (r * height * lat.sin());
+            let nrm = (ring * lat.cos() * height + t * lat.sin()).normalize_or(t);
+            let uv = vec2(0.5 + 0.5 * lat.cos() * ph.cos(), 0.5 + 0.5 * lat.cos() * ph.sin());
+            ch.v.push(vtx(pos, uv, col, nrm, 1.0));
+            geo.bmin = geo.bmin.min(pos);
+            geo.bmax = geo.bmax.max(pos);
+        }
+    }
+    for k in 0..rings {
+        for m in 0..seg {
+            let a = (start + k * (seg + 1) + m) as u16;
+            let b = a + (seg + 1) as u16;
+            ch.i.extend_from_slice(&[a, b, a + 1, a + 1, b, b + 1]);
+        }
+    }
+    geo.tris += rings * seg * 2;
+    geo.verts += (rings + 1) * (seg + 1);
+    p + t * r * height
+}
+
+/// Picture 114: a cavity (5) or a gash (4) cut into the bark: an oval wrapped round the branch at
+/// `t` (the side `roll` faces), a raised lip round it, and a hollow going in that darkens toward
+/// the bottom. A gash is long, narrow and shallow with a torn lip; a cavity rounder and deep.
+#[allow(clippy::too_many_arguments)]
+fn make_bark_mark(s: &Spine, t: f32, roll: f32, size: f32, kind: i32, col: [u8; 4], mat: usize, seed: u64, geo: &mut TreeGeo) -> Vec3 {
+    let t = t.clamp(0.0, 1.0);
+    let r = s.radius(t).max(0.002);
+    let gash = kind == 4;
+    // half-length along the branch and half-width round it
+    // (kept in proportion to the branch: a mark never wider than the bark it's cut into)
+    let (ha, hb) = if gash { ((size * 0.5).min(r * 3.5).min(s.len * 0.3), (size * 0.11).min(r * 0.4)) } else { ((size * 0.32).min(r * 2.0).min(s.len * 0.25), (size * 0.22).min(r * 0.85)) };
+    let depth = if gash { r * 0.28 } else { r * 0.6 };
+    let seg = 24usize;
+    let rings = 5usize;
+    // a point on (or under) the bark: `a` along, `b` round (both in tree units), `out` above it
+    let at = |a: f32, b: f32, out: f32| -> (Vec3, Vec3) {
+        let tt = (t + a / s.len.max(0.01)).clamp(0.0, 1.0);
+        let (_tn, n, bb) = s.frame(tt);
+        let rr = s.radius(tt).max(0.002);
+        let ang = roll + b / rr;
+        let dir = n * ang.cos() + bb * ang.sin();
+        (s.point(tt) + dir * (rr + out), dir)
+    };
+    let shade = |c: [u8; 4], k: f32| -> [u8; 4] { [(c[0] as f32 * k) as u8, (c[1] as f32 * k) as u8, (c[2] as f32 * k) as u8, c[3]] };
+    let mg = geo.mats.entry(mat).or_default();
+    // rows: 0 outer edge on the bark, 1 the lip's crest, 2 the lip's inner edge, then the hollow
+    let rows = 3 + rings;
+    let ch = mg.chunk_for(rows * (seg + 1));
+    let start = ch.v.len();
+    let mut centre = Vec3::ZERO;
+    for row in 0..rows {
+        for m in 0..=seg {
+            let th = m as f32 / seg as f32 * 2.0 * PI;
+            // a gash's lip is torn: its width wavers round the edge
+            let jag = if gash { 1.0 + 0.22 * hash01(seed, m as u64 % seg as u64, 977) } else { 1.0 };
+            let (scale, out, dark) = match row {
+                0 => (1.25, 0.0, 1.0),
+                1 => (1.05 * jag, r * if gash { 0.1 } else { 0.08 }, 1.0),
+                2 => (0.88 * jag, r * 0.02, 0.85),
+                // the hollow: the branch's own bark isn't cut, so it lies just over the bark
+                // under the lip, darkening toward its middle so it reads as going in
+                k => {
+                    let f = (k - 2) as f32 / rings as f32;
+                    (0.88 * (1.0 - f * 0.85), r * (0.03 - 0.016 * f) + depth * 0.0, 0.55 * (1.0 - f).powf(1.4) + 0.05)
+                }
+            };
+            let (pos, dir) = at(ha * scale * th.cos(), hb * scale * th.sin(), out);
+            let nrm = dir;
+            let uv = vec2(0.5 + 0.5 * scale * th.cos(), 0.5 + 0.5 * scale * th.sin());
+            ch.v.push(vtx(pos, uv, shade(col, dark), nrm, if row >= 3 { 0.4 } else { 1.0 }));
+            geo.bmin = geo.bmin.min(pos);
+            geo.bmax = geo.bmax.max(pos);
+            if row == rows - 1 {
+                centre += pos;
+            }
+        }
+    }
+    for row in 0..rows - 1 {
+        for m in 0..seg {
+            let a = (start + row * (seg + 1) + m) as u16;
+            let b = a + (seg + 1) as u16;
+            ch.i.extend_from_slice(&[a, b, a + 1, a + 1, b, b + 1]);
+        }
+    }
+    // the bottom of the hollow, closed
+    let last = start + (rows - 1) * (seg + 1);
+    let mid = centre / (seg + 1) as f32;
+    let (_, dir) = at(0.0, 0.0, 0.0);
+    let ci = ch.v.len() as u16;
+    ch.v.push(vtx(mid, vec2(0.5, 0.5), shade(col, 0.04), dir, 0.3));
+    for m in 0..seg {
+        ch.i.extend_from_slice(&[(last + m) as u16, ci, (last + m + 1) as u16]);
+    }
+    geo.tris += (rows - 1) * seg * 2 + seg;
+    geo.verts += rows * (seg + 1) + 1;
+    at(0.0, 0.0, 0.0).0
+}
+
 #[allow(clippy::too_many_arguments)]
 fn make_leaf(
     ctx: &GenCtx,
@@ -2379,6 +2683,7 @@ fn make_leaf(
     cache: &[Option<MeshGeom>],
     leaf_ranges: &mut Vec<(usize, usize, usize)>,
 ) -> Vec<AnchorFrame> {
+    geo.last_leaf = None;
     let angle = (p.start_angle + p.angle_var * rng.sym()).clamp(0.0, 1.0) * PI;
     let (base, tn, perp, plen) = match parent {
         ParentRef::Ground => (ground_pos, Vec3::Y, vec3(roll.cos(), 0.0, roll.sin()), 0.0),
@@ -2396,6 +2701,16 @@ fn make_leaf(
         }
     };
     let mut out = (tn * angle.cos() + perp * angle.sin()).normalize();
+    // picture 114: Node mode's blue ring swings a leaf sideways, out of the plane it shares with
+    // its parent (Node:Swing, x 180 degrees)
+    let swing = pex(p, "Node:Swing", 0.0) * PI;
+    if swing != 0.0 {
+        let xa = tn.cross(out).normalize_or(any_perp(out));
+        let za = xa.cross(out).normalize_or_zero();
+        if za.length_squared() > 0.5 {
+            out = (Quat::from_axis_angle(za, swing) * out).normalize_or_zero();
+        }
+    }
     out = (out + Vec3::NEG_Y * p.droop).normalize_or_zero();
     if out.length_squared() < 0.5 {
         out = perp;
@@ -2418,7 +2733,13 @@ fn make_leaf(
         let q = Quat::from_axis_angle(out, p.leaf_twist * PI * (0.5 + 0.5 * rng.next()));
         nrm = q * nrm;
     }
+    // Node mode's Twist (picture 116): turns the leaf round its own axis by Node:Twist (x 180
+    // degrees) at its tip, fading to nothing at its pivot like a soft selection
+    let twist = pex(p, "Node:Twist", 0.0) * PI;
     let right = out.cross(nrm).normalize_or_zero();
+    // Node mode's Bend sideways: the tip pulled across the leaf, toward its side
+    let bend_side = pex(p, "Node:Bend side", 0.0);
+    let side_dir = right;
     let size = ((p.leaf_size + p.leaf_size_pct * plen) * (1.0 + p.leaf_size_var * rng.sym()) * p.size_scalar).max(0.01);
     // leaf collision removal (Post > Collision): a leaf whose centre comes closer than a share of
     // its size to a leaf already placed is left out; High keeps leaves furthest apart
@@ -2463,19 +2784,56 @@ fn make_leaf(
     let growth = if mi == 0 { 1 } else { ctx.meshes[mi - 1].growth };
     let (ax_r, ax_g, ax_n) = crate::meshio::growth_frame(growth);
     let fold = p.fold * PI * 0.5;
+    // picture 117: the leaf bends like a bow, as Freehand bends a branch - its middle line follows
+    // an arc (from Node:Bend start to Node:Bend end, straight on after) and everything across it
+    // turns with it, so the leaf keeps its length and shape
+    let (b_start, b_end) = bend_range(p);
+    let (theta, bdir) = leaf_bend(p, right, nrm);
+    let _ = (side_dir, bend_side);
     let mut pos: Vec<Vec3> = Vec::with_capacity(g.pos.len());
     let mut src_n: Vec<Vec3> = Vec::with_capacity(g.pos.len());
+    let (mut reach, mut wide) = (0.0f32, 0.0f32);
     for (k, q) in g.pos.iter().enumerate() {
         let x = q.dot(ax_r) * size * p.scale_x;
         let y = q.dot(ax_g) * size * p.scale_y;
         let z0 = q.dot(ax_n) * size;
         let xf = x * fold.cos();
-        let mut z = z0 + x.abs() * fold.sin();
+        let z = z0 + x.abs() * fold.sin();
         let yn = y / size.max(0.001);
-        z += p.curl * yn * yn * size * 0.6;
-        pos.push(base + right * xf + out * y + nrm * z);
+        reach = reach.max(y);
+        wide = wide.max(x.abs());
+        let mut off = right * xf + nrm * z;
         let sn = g.nrm[k];
-        src_n.push((right * sn.dot(ax_r) + out * sn.dot(ax_g) + nrm * sn.dot(ax_n)).normalize_or_zero());
+        let mut n0 = right * sn.dot(ax_r) + out * sn.dot(ax_g) + nrm * sn.dot(ax_n);
+        if twist != 0.0 {
+            let q = Quat::from_axis_angle(out, twist * twist_falloff(yn));
+            off = q * off;
+            n0 = q * n0;
+        }
+        let (c, turn) = leaf_arc(base, out, bdir, theta, b_start * size, b_end * size, y);
+        pos.push(c + turn * off);
+        src_n.push((turn * n0).normalize_or_zero());
+    }
+    // picture 115: the leaf's own frame and reach, for Node mode's controllers and picking; and
+    // (picture 116) a spread of its own points, so a click counts only on the leaf itself
+    {
+        geo.last_leaf = Some(LeafFrame {
+            base,
+            out,
+            right,
+            nrm,
+            len: reach.max(size * 0.2),
+            width: (wide * 2.0).max(size * 0.1),
+            size,
+            theta,
+            bdir,
+            b_start,
+            b_end,
+            fold: p.fold,
+            twist: twist / PI,
+        });
+        let stride = (pos.len() / 40).max(1);
+        geo.last_leaf_pts = pos.iter().step_by(stride).copied().collect();
     }
     // smooth normals from the bent faces, pointing the same way as the mesh's own normals
     let mut ns = vec![Vec3::ZERO; pos.len()];

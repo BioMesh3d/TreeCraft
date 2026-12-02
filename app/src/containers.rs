@@ -215,7 +215,7 @@ pub fn grow_world(app: &App, main: &mut TreeGeo, cid: u32, m: Mat4, contents: Ve
         nodes.push(Node { id, kind: Kind::Tree, name: "Tree".into(), parent: None, pos: Vec2::ZERO, p: Params::new(Kind::Tree), hidden: false });
     }
     for n in &mut nodes {
-        if n.kind == Kind::Leaf {
+        if n.kind == Kind::Leaf && !matches!(crate::gen::deco_kind(n), 4 | 5) {
             let frond = crate::gen::pex(&n.p, "Leaves:Frond", 0.0) > 0.5;
             if (frond && !app.show_other[0]) || (!frond && !app.show_leaves) {
                 n.hidden = true;

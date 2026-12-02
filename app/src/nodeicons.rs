@@ -19,8 +19,12 @@ pub enum NodeIcon {
     Collision,
     /// A cap (picture 113): growth rings on orange.
     Cap,
-    /// A decoration (knot, lump, gash, cavity...): a knot on ochre.
+    /// A decoration: a knot on ochre (also peeling bark and shell).
     Decor,
+    /// Picture 114: a gash (a slanted cut), a cavity (a hole with a rim) and a lump (a swelling).
+    Gash,
+    Cavity,
+    Lump,
     /// A spine-only generator: a dotted line on black.
     Spine,
 }
@@ -36,13 +40,15 @@ pub fn icon_for(n: &crate::model::Node) -> NodeIcon {
     if n.kind.makes_spines() && crate::gen::pex(&n.p, "Skin:Type", 0.0) as i32 == 3 {
         return NodeIcon::Spine;
     }
-    match n.p.extra.get("Node:Icon").map(|v| *v as i32) {
+    // the name first (so older marks still read right), then the Add menu's mark
+    let code = template_icon(&n.name).or_else(|| n.p.extra.get("Node:Icon").copied());
+    match code.map(|v| v as i32) {
         Some(1) => return NodeIcon::Cap,
-        Some(2) => return NodeIcon::Decor,
+        Some(3) => return NodeIcon::Lump,
+        Some(4) => return NodeIcon::Gash,
+        Some(5) => return NodeIcon::Cavity,
+        Some(2) | Some(6) => return NodeIcon::Decor,
         _ => {}
-    }
-    if let Some(code) = template_icon(&n.name) {
-        return if code == 1.0 { NodeIcon::Cap } else { NodeIcon::Decor };
     }
     match n.kind {
         Kind::Leaf if crate::gen::pex(&n.p, "Leaves:Frond", 0.0) > 0.5 => NodeIcon::Frond,
@@ -60,10 +66,15 @@ pub fn template_icon(name: &str) -> Option<f64> {
     if base == "cap" || base.starts_with("cap ") {
         return Some(1.0);
     }
-    if ["knot", "lump", "gash", "cavity", "peeling bark", "shell"].iter().any(|d| base == *d) {
-        return Some(2.0);
+    // 2 knot, 3 lump, 4 gash, 5 cavity, 6 another decoration
+    match base.as_str() {
+        "knot" => Some(2.0),
+        "lump" => Some(3.0),
+        "gash" => Some(4.0),
+        "cavity" => Some(5.0),
+        "peeling bark" | "shell" => Some(6.0),
+        _ => None,
     }
-    None
 }
 
 /// The disc colour for icons that have one of their own (the others take the Node Editor's
@@ -71,7 +82,7 @@ pub fn template_icon(name: &str) -> Option<f64> {
 pub fn icon_color(i: NodeIcon) -> Option<Color> {
     match i {
         NodeIcon::Cap => Some(Color::new(0.84, 0.55, 0.16, 1.0)),
-        NodeIcon::Decor => Some(Color::new(0.80, 0.63, 0.14, 1.0)),
+        NodeIcon::Decor | NodeIcon::Gash | NodeIcon::Cavity | NodeIcon::Lump => Some(Color::new(0.80, 0.63, 0.14, 1.0)),
         NodeIcon::Frond => Some(Color::new(0.02, 0.45, 0.42, 1.0)),
         NodeIcon::Spine => Some(Color::new(0.06, 0.06, 0.06, 1.0)),
         _ => None,
@@ -182,6 +193,9 @@ pub fn draw(icon: NodeIcon, cx: f32, cy: f32, rad: f32, bg: Color, alpha: f32) {
         NodeIcon::Collision => collision(&pen),
         NodeIcon::Cap => rings(&pen),
         NodeIcon::Decor => knot(&pen),
+        NodeIcon::Gash => gash(&pen),
+        NodeIcon::Cavity => cavity(&pen),
+        NodeIcon::Lump => lump(&pen),
         NodeIcon::Spine => spine(&pen),
     }
 }
@@ -333,4 +347,33 @@ fn spine(p: &Pen) {
         let y = (t * PI * 1.6).sin() * 0.32 - 0.1 + t * 0.2;
         p.circle(x, y, 0.11, fg);
     }
+}
+/// A gash: a long slanted cut through the bark, its dark slit inside raised lips.
+fn gash(p: &Pen) {
+    let (fg, sh) = (p.fg, p.shade);
+    p.blade((-0.58, -0.62), (0.58, 0.62), 0.46, fg);
+    p.blade((-0.42, -0.45), (0.42, 0.45), 0.18, sh);
+    // torn edges
+    p.line((-0.18, 0.06), (-0.34, 0.2), 0.05, fg);
+    p.line((0.16, -0.06), (0.32, -0.2), 0.05, fg);
+}
+
+/// A cavity: a round hole in the trunk with a thick rim, dark inside and darker deep in.
+fn cavity(p: &Pen) {
+    let (fg, sh) = (p.fg, p.shade);
+    let c = p.p(0.0, 0.0);
+    draw_ellipse(c.x, c.y, 0.5 * p.s, 0.64 * p.s, 0.0, fg);
+    draw_ellipse(c.x, c.y + 0.03 * p.s, 0.32 * p.s, 0.46 * p.s, 0.0, sh);
+    let deep = Color::new(sh.r * 0.45, sh.g * 0.45, sh.b * 0.45, sh.a);
+    draw_ellipse(c.x + 0.04 * p.s, c.y + 0.1 * p.s, 0.18 * p.s, 0.28 * p.s, 0.0, deep);
+}
+
+/// A lump: a rounded swelling with its shadow under it.
+fn lump(p: &Pen) {
+    let (fg, sh) = (p.fg, p.shade);
+    p.circle(0.0, 0.0, 0.56, fg);
+    let c = p.p(0.0, 0.0);
+    // the shadowed lower side, then light on top
+    draw_ellipse(c.x + 0.08 * p.s, c.y + 0.26 * p.s, 0.4 * p.s, 0.16 * p.s, 0.0, sh);
+    p.circle(-0.18, 0.2, 0.14, Color::new(1.0, 1.0, 1.0, fg.a));
 }

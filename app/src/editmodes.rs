@@ -262,6 +262,41 @@ impl App {
                 }
             }
         }
+        // picture 117: a leaf picks wherever its own triangles are - the click's ray against each
+        // triangle of every leaf as drawn (its vertices found by the element records)
+        let leaf_ids: std::collections::HashSet<u32> = self.nodes.iter().filter(|n| n.kind == crate::model::Kind::Leaf).map(|n| n.id).collect();
+        if !leaf_ids.is_empty() {
+            let mut by_chunk: std::collections::HashMap<(usize, usize), Vec<(usize, usize, (u32, usize))>> = Default::default();
+            for (mi, ci, a, b, key) in &g.pp_ranges {
+                if leaf_ids.contains(&key.0) {
+                    by_chunk.entry((*mi, *ci)).or_default().push((*a, *b, *key));
+                }
+            }
+            for ((mi, ci), mut rs) in by_chunk {
+                rs.sort_by_key(|r| r.0);
+                let Some(ch) = g.mats.get(&mi).and_then(|mg| mg.chunks.get(ci)) else { continue };
+                for tri in ch.i.chunks(3) {
+                    if tri.len() < 3 {
+                        continue;
+                    }
+                    let v0 = tri[0] as usize;
+                    let at = rs.partition_point(|r| r.0 <= v0);
+                    if at == 0 {
+                        continue;
+                    }
+                    let (_, end, key) = rs[at - 1];
+                    if v0 >= end {
+                        continue;
+                    }
+                    let (Some(p0), Some(p1), Some(p2)) = (ch.v.get(tri[0] as usize), ch.v.get(tri[1] as usize), ch.v.get(tri[2] as usize)) else { continue };
+                    if let Some(t) = ray_triangle(o, d, p0.position, p1.position, p2.position) {
+                        if best.map_or(true, |x| t < x.0) {
+                            best = Some((t, key.0, key.1, o + d * t));
+                        }
+                    }
+                }
+            }
+        }
         if let Some((_, id, i, p)) = best {
             return Some((id, i, p));
         }
@@ -303,6 +338,139 @@ impl App {
     /// Turn the view to look at `p` and orbit around it from then on (picture 63): the camera
     /// stays where it is; an orthographic view keeps its direction and zoom and slides `p` to
     /// the middle. Double-clicks on generators and on cameras (picture 65) both use it.
+    /// TM_PICKTEST=<log> (picture 115, for checking): for a few leaves, what a click halfway along
+    /// each (and on empty sky) picks, written to the log.
+    pub fn pick_test(&mut self, frame: usize) {
+        let Ok(out) = std::env::var("TM_PICKTEST") else { return };
+        // an empty scene: a trunk, branches and leaves first, as the Add menu makes them
+        if frame == 8 && !self.nodes.iter().any(|n| n.kind == crate::model::Kind::Leaf) {
+            let mut parent = self.root_id();
+            for name in ["Trunk", "Big Branches", "Leaf Mesh"] {
+                let Some(makes) = crate::templates::make(&[name.to_string()]) else { continue };
+                for mk in makes {
+                    if let crate::templates::Make::Gen(t) = mk {
+                        let id = self.add_node(t.kind, parent);
+                        if let Some(n) = self.nodes.iter_mut().find(|n| n.id == id) {
+                            n.name = t.name.clone();
+                            crate::templates::apply(&mut n.p, &t);
+                            if t.kind == crate::model::Kind::Leaf {
+                                n.p.number = 6;
+                                n.p.leaf_size = 1.5;
+                            }
+                        }
+                        parent = id;
+                    }
+                }
+            }
+            self.dirty = true;
+            self.regenerate();
+            self.frame_tree();
+            return;
+        }
+        if frame != 40 {
+            return;
+        }
+        let mat = self.view_matrix();
+        let mut s = String::new();
+        let frames: Vec<((u32, usize), crate::gen::LeafFrame)> = self.geo.as_ref().map_or(vec![], |g| g.leaf_frames.iter().map(|(k, f)| (*k, *f)).take(400).collect());
+        let (mut tried, mut hit, mut other) = (0, 0, 0);
+        for (k, f) in frames {
+            let Some(p) = self.to_screen(&mat, f.base + f.out * f.len * 0.6) else { continue };
+            if !self.viewport.contains(p) {
+                continue;
+            }
+            tried += 1;
+            match self.node_under(&mat, p) {
+                Some((id, _, _)) if id == k.0 => hit += 1,
+                Some(_) => other += 1,
+                None => {}
+            }
+        }
+        s.push_str(&format!("leaves clicked 60% along: {} tried, {} picked their own generator, {} picked another (in front), {} picked nothing\n", tried, hit, other, tried - hit - other));
+        // picture 117: a click in the middle of each leaf triangle on the screen
+        let leaf_ids: std::collections::HashSet<u32> = self.nodes.iter().filter(|n| n.kind == crate::model::Kind::Leaf).map(|n| n.id).collect();
+        let (mut t_tried, mut t_own, mut t_none) = (0, 0, 0);
+        if let Some(g) = self.geo.as_ref() {
+            let ranges: Vec<(usize, usize, usize, usize, (u32, usize))> = g.pp_ranges.iter().filter(|r| leaf_ids.contains(&r.4 .0)).copied().take(300).collect();
+            for (mi, ci, a, b, key) in ranges {
+                let Some(ch) = g.mats.get(&mi).and_then(|mg| mg.chunks.get(ci)) else { continue };
+                for tri in ch.i.chunks(3) {
+                    let i0 = tri[0] as usize;
+                    if i0 < a || i0 >= b {
+                        continue;
+                    }
+                    let c = (ch.v[tri[0] as usize].position + ch.v[tri[1] as usize].position + ch.v[tri[2] as usize].position) / 3.0;
+                    let Some(p) = self.to_screen(&mat, c) else { continue };
+                    if !self.viewport.contains(p) {
+                        continue;
+                    }
+                    t_tried += 1;
+                    match self.node_under(&mat, p) {
+                        Some((id, _, _)) if id == key.0 => t_own += 1,
+                        Some(_) => {}
+                        None => t_none += 1,
+                    }
+                }
+            }
+        }
+        s.push_str(&format!("clicks on the middle of leaf triangles: {} tried, {} picked a leaf generator, {} picked nothing\n", t_tried, t_own, t_none));
+        let sky = vec2(self.viewport.x + 20.0, self.viewport.y + 20.0);
+        s.push_str(&format!("a click on empty sky picks: {:?}\n", self.node_under(&mat, sky).map(|x| x.0)));
+        // a grid of clicks: a pick where nothing is drawn within 25 px is a false one
+        let mut drawn: Vec<Vec2> = vec![];
+        if let Some(g) = self.geo.as_ref() {
+            for mg in g.mats.values() {
+                for c in &mg.chunks {
+                    for v in c.v.iter().step_by(3) {
+                        if let Some(q) = self.to_screen(&mat, v.position) {
+                            drawn.push(q);
+                        }
+                    }
+                }
+            }
+        }
+        let (mut false_hits, mut cells) = (std::collections::BTreeMap::<String, usize>::new(), 0);
+        let r = self.viewport;
+        for gy in 1..20 {
+            for gx in 1..28 {
+                let p = vec2(r.x + r.w * gx as f32 / 28.0, r.y + r.h * gy as f32 / 20.0);
+                cells += 1;
+                if let Some((id, _, _)) = self.node_under(&mat, p) {
+                    if !drawn.iter().any(|q| q.distance(p) < 25.0) {
+                        let kind = self.node(id).map(|n| format!("{} ({:?})", n.name, n.kind)).unwrap_or_default();
+                        *false_hits.entry(kind).or_default() += 1;
+                    }
+                }
+            }
+        }
+        s.push_str(&format!("grid of {} clicks; picks with nothing drawn within 25 px: {:?}\n", cells, false_hits));
+        // Node mode on the nearest leaf facing the camera, for the picture
+        let pick = self.geo.as_ref().and_then(|g| {
+            let cam = self.cam.position();
+            g.leaf_frames.iter().filter(|(_, f)| f.right.cross(f.out).dot(cam - f.base).abs() > 0.0).min_by(|a, b| a.1.base.distance(cam).partial_cmp(&b.1.base.distance(cam)).unwrap()).map(|(k, f)| (*k, *f))
+        });
+        if let Some((k, f)) = pick {
+            self.edit_mode = 1;
+            self.select(Sel::Node(k.0));
+            self.node_pick = Some(k);
+            // bent from a third of the way, folded and twisted, so the picture shows the
+            // controllers following the leaf (picture 116)
+            if let Some(n) = self.nodes.iter_mut().find(|n| n.id == k.0) {
+                let e = n.p.node_edits.entry(k.1).or_default();
+                e.props.insert("extra.Node:Bend angle".into(), "70".into());
+                e.props.insert("extra.Node:Bend dir".into(), "90".into());
+                e.props.insert("extra.Node:Bend start".into(), "0.3".into());
+                e.props.insert("fold".into(), "0.35".into());
+                e.props.insert("extra.Node:Twist".into(), "0.25".into());
+            }
+            self.dirty = true;
+            self.cam.target = f.base + f.out * f.len * 0.5;
+            self.cam.dist = (f.len * 2.6).max(1.0);
+            s.push_str(&format!("node mode on leaf {:?}: base {:.2?} out {:.2?} len {:.2}\n", k, f.base, f.out, f.len));
+        }
+        let _ = std::fs::write(out, s);
+    }
+
     pub fn centre_on(&mut self, p: Vec3) {
         let eye = self.cam.position();
         let to_eye = eye - p;
@@ -356,12 +524,13 @@ impl App {
                             // its highlight, its settings stay to edit; the next one deselects.
                             // A material, mesh or any other panel goes back to the default view
                             // (picture 48)
-                            if matches!(self.sel, Sel::Node(_)) && !self.sel_soft {
-                                self.sel_soft = true;
-                                self.dirty = true;
-                                self.set_status("Unhighlighted: its settings stay; click empty space again to deselect");
-                            } else if !matches!(self.sel, Sel::None) {
+                            // picture 115: a click on empty space lets go of everything at once
+                            // (the earlier first-click-only-unhighlights step is gone)
+                            if !matches!(self.sel, Sel::None) || !self.graph_multi.is_empty() {
                                 self.select(Sel::None);
+                                self.graph_multi.clear();
+                                self.scene_sel = None;
+                                self.set_status("Nothing selected");
                             }
                         }
                     }
@@ -768,7 +937,7 @@ impl App {
         } else if self.edit_mode == 1 {
             self.draw_node_gizmo();
             let v = self.viewport;
-            let t = "Node mode: click a node; drag the arrow (move), ring (rotate) or square (scale)";
+            let t = "Node mode: arrow moves, rings turn, square sizes; a leaf: green tip bends, yellow folds, blue ring twists";
             draw_rectangle(v.x + 8.0, v.y + v.h - 46.0, 590.0, 20.0, Color::new(0.0, 0.0, 0.0, 0.45));
             draw_text(t, v.x + 14.0, v.y + v.h - 31.0, 16.0, self.prefs.color("picked"));
         }
@@ -1401,11 +1570,149 @@ pub struct NodeGizmo {
     pub rings: [Vec<(Vec2, bool)>; 3],
     /// The node's own axes in tree space: X (tilt), Y (along the node), Z.
     pub axes: [Vec3; 3],
+    /// A leaf's own controllers (picture 114): Bend at its tip, Fold at both sides, Twist near
+    /// its base.
+    pub leaf: Option<LeafHandles>,
+}
+
+/// A leaf node's controllers on the screen (picture 116), with the leaf as made.
+pub struct LeafHandles {
+    pub f: crate::gen::LeafFrame,
+    /// Bend: the pivot where the bend starts, the handle where it's full (its upper limit), the
+    /// rubber band between them along the leaf as bent, and the leaf's middle line before and
+    /// after it.
+    pub pivot: Vec2,
+    pub tip: Vec2,
+    pub band: Vec<Vec2>,
+    pub before: Vec<Vec2>,
+    pub after: Vec<Vec2>,
+    /// Fold: the two handles on the folded edges, and the pivot in the middle between them.
+    pub fold: [Vec2; 2],
+    pub fold_c: Vec2,
+    /// The Twist ring round the leaf's axis, and its centre.
+    pub twist: Vec<(Vec2, bool)>,
+    pub twist_c: Vec2,
+}
+
+/// Where a ray (origin, unit direction) meets a triangle, either side: the distance along it.
+fn ray_triangle(o: Vec3, d: Vec3, a: Vec3, b: Vec3, c: Vec3) -> Option<f32> {
+    let (e1, e2) = (b - a, c - a);
+    let p = d.cross(e2);
+    let det = e1.dot(p);
+    if det.abs() < 1e-10 {
+        return None;
+    }
+    let inv = 1.0 / det;
+    let s = o - a;
+    let u = s.dot(p) * inv;
+    if !(0.0..=1.0).contains(&u) {
+        return None;
+    }
+    let q = s.cross(e1);
+    let v = d.dot(q) * inv;
+    if v < 0.0 || u + v > 1.0 {
+        return None;
+    }
+    let t = e2.dot(q) * inv;
+    (t > 0.0).then_some(t)
+}
+
+/// A bend controller as Freehand draws it (pictures 46, 47, 117): a glowing band shading from
+/// cyan at the pivot to green at the top with beads along it, a pink hinge across the band at the
+/// pivot, a ringed green knob with bend arrows at the top, and a tag beside the knob.
+fn draw_bend_widget(pts: &[Vec2], lit_top: bool, lit_band: bool, lit_pivot: bool, tag: &str) {
+    if pts.len() < 2 {
+        return;
+    }
+    let cyan = Color::new(0.2, 0.75, 1.0, 1.0);
+    let green = Color::new(0.3, 0.95, 0.5, 1.0);
+    let mix = |t: f32| Color::new(cyan.r + (green.r - cyan.r) * t, cyan.g + (green.g - cyan.g) * t, cyan.b + (green.b - cyan.b) * t, 1.0);
+    let n = pts.len() - 1;
+    let bw = if lit_band { 6.0 } else { 4.0 };
+    for w in pts.windows(2) {
+        draw_line(w[0].x, w[0].y, w[1].x, w[1].y, bw + 12.0, Color::new(0.2, 0.75, 1.0, if lit_band { 0.22 } else { 0.12 }));
+    }
+    for w in pts.windows(2) {
+        draw_line(w[0].x, w[0].y, w[1].x, w[1].y, bw + 3.0, Color::new(0.03, 0.06, 0.1, 0.85));
+        draw_circle(w[1].x, w[1].y, (bw + 3.0) * 0.5, Color::new(0.03, 0.06, 0.1, 0.85));
+    }
+    for (k, w) in pts.windows(2).enumerate() {
+        let c0 = mix(k as f32 / n as f32);
+        draw_line(w[0].x, w[0].y, w[1].x, w[1].y, bw, c0);
+        draw_circle(w[1].x, w[1].y, bw * 0.5, c0);
+    }
+    for (k, p) in pts.iter().enumerate().skip(2).step_by(3) {
+        if k < n - 1 {
+            draw_circle(p.x, p.y, bw * 0.32, Color::new(1.0, 1.0, 1.0, 0.75));
+        }
+    }
+    let (sp, st) = (pts[0], pts[n]);
+    let d = (pts[1] - pts[0]).normalize_or(vec2(0.0, -1.0));
+    let nrm = vec2(-d.y, d.x);
+    let pw = if lit_pivot { 15.0 } else { 12.0 };
+    let pink = if lit_pivot { Color::new(1.0, 0.5, 0.8, 1.0) } else { Color::new(0.92, 0.3, 0.68, 1.0) };
+    draw_circle(sp.x, sp.y, pw + 8.0, Color::new(0.95, 0.3, 0.7, if lit_pivot { 0.22 } else { 0.1 }));
+    draw_line(sp.x - nrm.x * pw, sp.y - nrm.y * pw, sp.x + nrm.x * pw, sp.y + nrm.y * pw, 11.0, Color::new(0.05, 0.03, 0.06, 0.9));
+    for e in [-1.0f32, 1.0] {
+        draw_circle(sp.x + nrm.x * pw * e, sp.y + nrm.y * pw * e, 5.5, Color::new(0.05, 0.03, 0.06, 0.9));
+        draw_circle(sp.x + nrm.x * pw * e, sp.y + nrm.y * pw * e, 4.0, pink);
+    }
+    draw_line(sp.x - nrm.x * pw, sp.y - nrm.y * pw, sp.x + nrm.x * pw, sp.y + nrm.y * pw, 8.0, pink);
+    draw_circle(sp.x, sp.y, 4.5, WHITE);
+    draw_circle(sp.x, sp.y, 2.2, pink);
+    let r = if lit_top { 12.0 } else { 9.5 };
+    draw_circle(st.x, st.y, r + 9.0, Color::new(0.3, 0.95, 0.5, if lit_top { 0.25 } else { 0.12 }));
+    draw_circle(st.x, st.y, r + 2.5, Color::new(0.03, 0.06, 0.1, 0.9));
+    draw_circle(st.x, st.y, r, green);
+    draw_circle_lines(st.x, st.y, r - 3.0, 1.5, Color::new(1.0, 1.0, 1.0, 0.9));
+    draw_circle(st.x, st.y, 2.5, WHITE);
+    let td = (pts[n] - pts[n - 1]).normalize_or(vec2(0.0, -1.0));
+    let tn = vec2(-td.y, td.x);
+    for e in [-1.0f32, 1.0] {
+        let tip = st + tn * e * (r + 12.0);
+        let base = st + tn * e * (r + 5.0);
+        draw_triangle(tip, base + td * 4.5, base - td * 4.5, Color::new(1.0, 1.0, 1.0, if lit_top { 0.95 } else { 0.6 }));
+    }
+    let tw = 10.0 + tag.len() as f32 * 7.3;
+    let tr = Rect::new(st.x + r + 16.0, st.y - 10.0, tw, 20.0);
+    draw_rectangle(tr.x + 2.0, tr.y + 2.0, tr.w, tr.h, Color::new(0.0, 0.0, 0.0, 0.25));
+    draw_rectangle(tr.x, tr.y, tr.w, tr.h, Color::new(0.06, 0.08, 0.11, 0.85));
+    draw_rectangle(tr.x, tr.y, 3.0, tr.h, green);
+    draw_text(tag, tr.x + 8.0, tr.y + 14.5, 16.0, WHITE);
+}
+
+fn near_polyline(pts: &[Vec2], m: Vec2, tol: f32) -> bool {
+    pts.windows(2).any(|w| {
+        let ab = w[1] - w[0];
+        let t = ((m - w[0]).dot(ab) / ab.length_squared().max(1e-4)).clamp(0.0, 1.0);
+        (w[0] + ab * t).distance(m) < tol
+    })
 }
 
 impl NodeGizmo {
     /// Which handle is under `m`: 1 Move, 2 Rotate (white ring), 3 Scale, 4/5/6 Rotate around X/Y/Z.
     pub fn hit(&self, m: Vec2) -> Option<u8> {
+        // a leaf's own controllers first: 7 Bend handle, 10 Bend pivot, 11 the rubber band,
+        // 8 Fold handles, 9 Twist ring
+        if let Some(l) = &self.leaf {
+            // (the same reach as Freehand's controller, picture 117)
+            if m.distance(l.tip) < 18.0 {
+                return Some(7);
+            }
+            if m.distance(l.pivot) < 17.0 {
+                return Some(10);
+            }
+            if l.fold.iter().any(|f| m.distance(*f) < 9.0) {
+                return Some(8);
+            }
+            let ring: Vec<Vec2> = l.twist.iter().map(|p| p.0).collect();
+            if near_polyline(&ring, m, 6.0) {
+                return Some(9);
+            }
+            if near_polyline(&l.band, m, 11.0) {
+                return Some(11);
+            }
+        }
         if m.distance(self.scale) < 10.0 {
             return Some(3);
         }
@@ -1500,7 +1807,63 @@ impl App {
                 }
             }
         }
-        Some(NodeGizmo { o, arrow: o + dir * hs, ring: hs * 0.74, scale: o + perp * hs * 0.85, rings, axes: [x, y, z] })
+        // a leaf: its Bend, Fold and Twist controllers (picture 114)
+        let mut leaf = None;
+        let is_leaf = self.node_pick.and_then(|(id, _)| self.node(id)).map_or(false, |n| n.kind == crate::model::Kind::Leaf);
+        if is_leaf {
+            // pictures 115, 116: on the leaf itself, as it was made - bent, folded and twisted
+            if let Some(f) = self.node_pick.and_then(|k| self.geo.as_ref()?.leaf_frames.get(&k).copied()) {
+                leaf = self.leaf_handles(mat, f, toward);
+            }
+        }
+        Some(NodeGizmo { o, arrow: o + dir * hs, ring: hs * 0.74, scale: o + perp * hs * 0.85, rings, axes: [x, y, z], leaf })
+    }
+
+    /// A leaf's side and face directions `yn` along it, turned by its twist there.
+    fn leaf_axes(f: &crate::gen::LeafFrame, yn: f32) -> (Vec3, Vec3) {
+        let q = Quat::from_axis_angle(f.out, f.twist * std::f32::consts::PI * crate::gen::twist_falloff(yn));
+        (q * f.right, q * f.nrm)
+    }
+
+    /// A leaf's controllers on the screen (picture 116).
+    fn leaf_handles(&self, mat: &Mat4, f: crate::gen::LeafFrame, toward: Vec3) -> Option<LeafHandles> {
+        let tip = f.tip_yn().max(0.05);
+        let (s, e) = (f.b_start.min(tip), f.b_end.min(tip.max(f.b_start + 0.05)));
+        let line = |a: f32, b: f32| -> Vec<Vec2> { (0..=16).filter_map(|k| self.to_screen(mat, f.spine_at(a + (b - a) * k as f32 / 16.0))).collect() };
+        let pivot = self.to_screen(mat, f.spine_at(s))?;
+        let tip_s = self.to_screen(mat, f.spine_at(e))?;
+        // Fold: halfway along, the folded edges either side of the middle
+        let yf = tip * 0.5;
+        let c = f.spine_at(yf);
+        let (r, n) = Self::leaf_axes(&f, yf);
+        let hw = (f.width * 0.5).max(f.len * 0.08);
+        let a = f.fold * std::f32::consts::FRAC_PI_2;
+        let fold = [self.to_screen(mat, c + r * hw * a.cos() + n * hw * a.sin())?, self.to_screen(mat, c - r * hw * a.cos() + n * hw * a.sin())?];
+        // Twist: a ring round the leaf's axis a fifth of the way along
+        let yt = tip * 0.2;
+        let tc3 = f.spine_at(yt);
+        let (tr_r, tr_n) = Self::leaf_axes(&f, yt);
+        let rad = (hw * 0.3).max(f.len * 0.06).min(f.len * 0.2);
+        let mut twist = vec![];
+        for k in 0..=40 {
+            let th = k as f32 / 40.0 * std::f32::consts::TAU;
+            let off = (tr_r * th.cos() + tr_n * th.sin()) * rad;
+            if let Some(q) = self.to_screen(mat, tc3 + off) {
+                twist.push((q, off.dot(toward) >= -1e-4));
+            }
+        }
+        Some(LeafHandles {
+            f,
+            pivot,
+            tip: tip_s,
+            band: line(s, e),
+            before: line(0.0, s),
+            after: line(e, tip),
+            fold,
+            fold_c: self.to_screen(mat, c)?,
+            twist,
+            twist_c: self.to_screen(mat, tc3)?,
+        })
     }
 
     /// The picked node's own direction (base to tip).
@@ -1520,6 +1883,111 @@ impl App {
         let Some(g) = self.node_gizmo(mat) else { return };
         let Some(idx) = self.nodes.iter().position(|n| n.id == id) else { return };
         let mut e = self.nodes[idx].p.node_edits.get(&i).cloned().unwrap_or_default();
+        let is_leaf = self.nodes[idx].kind == crate::model::Kind::Leaf;
+        // a node's own value of one property (its generator's when it has none), and setting it
+        let base_of = |p: &crate::model::Params, key: &str| -> f32 {
+            match key {
+                "fold" => p.fold,
+                "curl" => p.curl,
+                k => k.strip_prefix("extra.").and_then(|x| p.extra.get(x)).copied().unwrap_or(if k == "extra.Node:Bend end" { 1.0 } else { 0.0 }) as f32,
+            }
+        };
+        let gen_p = self.nodes[idx].p.clone();
+        let set_own = |e: &mut crate::model::NodeEdit, key: &str, delta: f32, lo: f32, hi: f32| {
+            let base = base_of(&gen_p, key);
+            let cur = e.props.get(key).and_then(|s| s.parse::<f32>().ok()).unwrap_or(base);
+            let nv = (cur + delta).clamp(lo, hi);
+            if (nv - base).abs() < 1e-5 {
+                e.props.remove(key);
+            } else {
+                e.props.insert(key.to_string(), nv.to_string());
+            }
+        };
+        // how far the mouse moved along a direction in tree space, in tree units
+        let along = |this: &App, from: Vec3, dir: Vec3| -> f32 {
+            let (Some(s0), Some(s1)) = (this.to_screen(mat, from), this.to_screen(mat, from + dir)) else { return 0.0 };
+            let sd = s1 - s0;
+            if sd.length() < 0.5 {
+                return 0.0;
+            }
+            (m - last).dot(sd.normalize()) / sd.length()
+        };
+        if let (true, Some(l)) = (matches!(h, 7..=11), g.leaf.as_ref()) {
+            let f = &l.f;
+            let size = f.size.max(0.01);
+            let (s, en) = (f.b_start, f.b_end);
+            match h {
+                // the Bend handle (picture 117, as in Freehand): aim the rubber band from its pivot
+                // at the mouse - the leaf bends like a bow between the pivot and the handle so its
+                // end points there, keeping its length
+                7 => {
+                    let pivot = f.spine_at(s);
+                    let top = f.spine_at(en);
+                    if let Some(target) = self.screen_to_plane(mat, m, top) {
+                        let c = (target - pivot).normalize_or(f.out);
+                        let cosa = c.dot(f.out).clamp(-1.0, 1.0);
+                        // the chord of an arc turning by an angle points half that angle off
+                        let want = (2.0 * cosa.acos()).min(std::f32::consts::PI * 0.95);
+                        let across = (c - f.out * cosa).normalize_or(f.bdir);
+                        // the generator's own Curl stays; Node mode's bend makes up the rest
+                        let own_ang = gen_p.node_edits.get(&i).and_then(|x| x.props.get("extra.Node:Bend angle")).and_then(|v| v.parse::<f32>().ok()).or_else(|| gen_p.extra.get("Node:Bend angle").map(|v| *v as f32)).unwrap_or(0.0).to_radians();
+                        let own_dir = gen_p.node_edits.get(&i).and_then(|x| x.props.get("extra.Node:Bend dir")).and_then(|v| v.parse::<f32>().ok()).or_else(|| gen_p.extra.get("Node:Bend dir").map(|v| *v as f32)).unwrap_or(0.0).to_radians();
+                        let own = (f.right * own_dir.cos() + f.nrm * own_dir.sin()) * own_ang;
+                        let rest = f.bdir * f.theta - own;
+                        let v = across * want - rest;
+                        let ang = v.length().to_degrees();
+                        let dir = v.dot(f.nrm).atan2(v.dot(f.right)).to_degrees();
+                        if ang < 0.05 {
+                            e.props.remove("extra.Node:Bend angle");
+                            e.props.remove("extra.Node:Bend dir");
+                        } else {
+                            e.props.insert("extra.Node:Bend angle".into(), ang.to_string());
+                            e.props.insert("extra.Node:Bend dir".into(), dir.to_string());
+                        }
+                    }
+                }
+                // the Bend pivot: up or down the leaf, where the bend starts (the band's length)
+                10 => {
+                    let p = f.spine_at(s);
+                    let d = along(self, p, f.dir_at(s)) / size;
+                    let ns = (s + d).clamp(0.0, (en - 0.05).max(0.0));
+                    set_own(&mut e, "extra.Node:Bend start", ns - s, 0.0, 0.95);
+                }
+                // the rubber band: the whole bend slides along the leaf
+                11 => {
+                    let mid = (s + en) * 0.5;
+                    let d = along(self, f.spine_at(mid), f.dir_at(mid)) / size;
+                    let d = d.clamp(-s, (1.0 - en).max(0.0));
+                    set_own(&mut e, "extra.Node:Bend start", d, 0.0, 0.95);
+                    set_own(&mut e, "extra.Node:Bend end", d, 0.05, 1.0);
+                }
+                // Fold: both edges up or down together about the middle
+                8 => {
+                    let yf = f.tip_yn().max(0.05) * 0.5;
+                    let (_, n) = Self::leaf_axes(f, yf);
+                    let hw = (f.width * 0.5).max(f.len * 0.08);
+                    set_own(&mut e, "fold", along(self, f.spine_at(yf), n) / hw * 0.8, -1.0, 1.0);
+                }
+                // Twist: round the leaf's own axis, fading in from its pivot
+                _ => {
+                    let (u, v) = (last - l.twist_c, m - l.twist_c);
+                    if u.length() > 3.0 && v.length() > 3.0 {
+                        let d = v.y.atan2(v.x) - u.y.atan2(u.x);
+                        let d = (d + std::f32::consts::PI).rem_euclid(std::f32::consts::TAU) - std::f32::consts::PI;
+                        let toward = (self.cam.position() - f.base).normalize_or(Vec3::Z);
+                        let amt = -d * if f.out.dot(toward) >= 0.0 { 1.0 } else { -1.0 };
+                        set_own(&mut e, "extra.Node:Twist", amt / std::f32::consts::PI, -2.0, 2.0);
+                    }
+                }
+            }
+            if e == crate::model::NodeEdit::default() {
+                self.nodes[idx].p.node_edits.remove(&i);
+            } else {
+                self.nodes[idx].p.node_edits.insert(i, e);
+            }
+            self.dirty = true;
+            return;
+        }
         match h {
             1 => {
                 let ab = g.arrow - g.o;
@@ -1549,6 +2017,10 @@ impl App {
                     let amt = -d * if ax.dot(toward) >= 0.0 { 1.0 } else { -1.0 };
                     match h {
                         4 => e.angle = (e.angle + amt / std::f32::consts::PI).clamp(-1.0, 1.0),
+                        // picture 114: a leaf turns on its own axis (green) and swings sideways
+                        // about its Z (blue)
+                        5 if is_leaf => set_own(&mut e, "extra.Node:Twist", amt / std::f32::consts::PI, -2.0, 2.0),
+                        6 if is_leaf => set_own(&mut e, "extra.Node:Swing", amt / std::f32::consts::PI, -1.0, 1.0),
                         5 => {
                             let key = "extra.Skin:Roll".to_string();
                             let base = self.nodes[idx].p.extra.get("Skin:Roll").copied().unwrap_or(0.0) as f32;
@@ -1597,6 +2069,42 @@ impl App {
                 let col = if near { Color::new(c.r, c.g, c.b, 1.0) } else { Color::new(c.r, c.g, c.b, 0.3) };
                 let th = if hot == Some(4 + k as u8) { 3.0 } else if near { 2.0 } else { 1.2 };
                 draw_line(pair[0].0.x, pair[0].0.y, pair[1].0.x, pair[1].0.y, th, col);
+            }
+        }
+        // a leaf's controllers (picture 114): the Bend line to its tip handle, the two Fold
+        // handles and the Twist ring
+        if let Some(l) = &g.leaf {
+            // Bend (picture 116): the leaf's middle line as bent (faint, dashed) and the rubber
+            // band from the pivot (red square) to the handle (green ring)
+            let bc = Color::new(0.95, 0.25, 0.85, 1.0);
+            for part in [&l.before, &l.after] {
+                for (k, w) in part.windows(2).enumerate() {
+                    if k % 2 == 0 {
+                        draw_line(w[0].x, w[0].y, w[1].x, w[1].y, 1.5, Color::new(bc.r, bc.g, bc.b, 0.55));
+                    }
+                }
+            }
+            // picture 117: the same controller as Freehand's - a glowing band from a pink hinge
+            // (the pivot) to a green knob (the handle), with how far it bends on a tag
+            let tag = if l.f.theta.abs() > 0.01 { format!("{:.0} deg", l.f.theta.to_degrees()) } else { "drag to bend".to_string() };
+            draw_bend_widget(&l.band, hot == Some(7), hot == Some(11), hot == Some(10), &tag);
+            // Fold: its pivot in the middle and a handle on each folded edge
+            let fc = Color::new(1.0, 0.9, 0.2, 1.0);
+            for f in l.fold {
+                draw_line(f.x, f.y, l.fold_c.x, l.fold_c.y, 1.2, Color::new(fc.r, fc.g, fc.b, 0.6));
+                draw_rectangle(f.x - 5.0, f.y - 5.0, 10.0, 10.0, fc);
+                if hot == Some(8) {
+                    draw_rectangle_lines(f.x - 7.0, f.y - 7.0, 14.0, 14.0, 1.5, WHITE);
+                }
+            }
+            let c = l.fold_c;
+            draw_triangle(vec2(c.x, c.y - 5.0), vec2(c.x + 5.0, c.y), vec2(c.x, c.y + 5.0), fc);
+            draw_triangle(vec2(c.x, c.y - 5.0), vec2(c.x - 5.0, c.y), vec2(c.x, c.y + 5.0), fc);
+            let tc = Color::new(0.25, 0.45, 1.0, 1.0);
+            for pair in l.twist.windows(2) {
+                let near = pair[0].1 && pair[1].1;
+                let th = if hot == Some(9) { 3.5 } else if near { 2.5 } else { 1.2 };
+                draw_line(pair[0].0.x, pair[0].0.y, pair[1].0.x, pair[1].0.y, th, Color::new(tc.r, tc.g, tc.b, if near { 1.0 } else { 0.4 }));
             }
         }
         // Move: one arrow along the parent
