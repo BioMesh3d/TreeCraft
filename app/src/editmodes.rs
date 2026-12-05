@@ -174,18 +174,19 @@ impl App {
             self.set_status(match k {
                 1 => "Node mode: click a branch or leaf to fine-tune just that one (Tab: back to Generator)",
                 2 => "Freehand: drag in the viewport to draw a branch",
+                3 => "Paint: pick a brush and a material or mesh on the left, then drag over the tree",
                 _ => "Generator mode: edits apply to every node of the generator",
             });
         }
     }
 
-    fn view_matrix(&self) -> Mat4 {
+    pub(crate) fn view_matrix(&self) -> Mat4 {
         let r = self.viewport;
         self.cam.camera3d(None, r.w / r.h.max(1.0), None).matrix()
     }
 
     /// A point in tree space on the viewport (UI units), or None behind the camera.
-    fn to_screen(&self, m: &Mat4, p: Vec3) -> Option<Vec2> {
+    pub(crate) fn to_screen(&self, m: &Mat4, p: Vec3) -> Option<Vec2> {
         let c = *m * p.extend(1.0);
         if c.w <= 1e-5 {
             return None;
@@ -230,7 +231,7 @@ impl App {
     /// ray is tested against every branch's tube (its spine with its radius) and every leaf
     /// (picture 26: clicks anywhere on a thick trunk count); the nearest hit wins. Thin things
     /// also count within a few pixels of their line.
-    fn node_under(&self, mat: &Mat4, m: Vec2) -> Option<(u32, usize, Vec3)> {
+    pub(crate) fn node_under(&self, mat: &Mat4, m: Vec2) -> Option<(u32, usize, Vec3)> {
         let g = self.geo.as_ref()?;
         let (o, d) = self.screen_ray(mat, m);
         // a few pixels' worth of slack at the clicked depth
@@ -549,6 +550,8 @@ impl App {
         let over = view.contains(m) && !ui.blocked && ui.popup.is_none() && !self.vp_ui.iter().any(|b| b.contains(m));
         let mat = self.view_matrix();
         match self.edit_mode {
+            // Paint mode (picture 118): left drags paint
+            3 => self.paint_input(ui, over, &mat),
             1 => {
                 // picture 65: the gizmo's handles take the mouse; anything else orbits, pans and
                 // zooms as in Generator mode, and a click (no drag) picks a node
@@ -940,6 +943,8 @@ impl App {
             let t = "Node mode: arrow moves, rings turn, square sizes; a leaf: green tip bends, yellow folds, blue ring twists";
             draw_rectangle(v.x + 8.0, v.y + v.h - 46.0, 590.0, 20.0, Color::new(0.0, 0.0, 0.0, 0.45));
             draw_text(t, v.x + 14.0, v.y + v.h - 31.0, 16.0, self.prefs.color("picked"));
+        } else if self.edit_mode == 3 {
+            self.draw_paint_cursor();
         }
     }
 

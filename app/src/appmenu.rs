@@ -620,6 +620,10 @@ impl App {
         // (picture 110: the generators inside containers count too)
         let inner: Vec<Node> = self.nodes.iter().flat_map(|n| n.p.contents.iter().cloned()).collect();
         for nd in self.nodes.iter().chain(inner.iter()) {
+            // (picture 118: the materials painted with too)
+            for d in &nd.p.paint {
+                mark(d.material);
+            }
             mark(nd.p.material);
             mark(nd.p.leaf_material);
             for (k, _) in nd.p.mat_list.iter().chain(nd.p.ext_list.iter()) {
@@ -658,6 +662,9 @@ impl App {
             fix(&mut nd.p.leaf_material);
             for (k, _) in nd.p.mat_list.iter_mut().chain(nd.p.ext_list.iter_mut()) {
                 fix(k);
+            }
+            for d in nd.p.paint.iter_mut() {
+                fix(&mut d.material);
             }
             for c in nd.p.contents.iter_mut() {
                 fix(&mut c.p.material);

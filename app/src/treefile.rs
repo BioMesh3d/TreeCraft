@@ -101,7 +101,7 @@ fields!(put_material, get_material, Material, {
     opacity_from_alpha: b, cutoff: f, normal_strength: f, gloss: f, specular_color: c, metallic: f,
     sss_color: c, sss_amount: f, ao: f, variation: f, cutout_mesh: u, opacity: f, custom_color: c,
     season_color: c, atlas_scale: f, atlas_mode: u, max_res: u, user_data: s, unwrap: u, is_set: b,
-    grad_on: b, grad_base: c, grad_color: c, grad_flip: b, grad_mid: f,
+    grad_on: b, grad_base: c, grad_color: c, grad_flip: b, grad_mid: f, paintable: b,
 });
 
 fields!(put_mesh, get_mesh, LeafMesh, {
@@ -201,6 +201,13 @@ fn write_node(n: &Node, s: &mut String) {
         // themselves as one escaped block of [node] sections
         if !n.p.source.is_empty() {
             let _ = writeln!(s, "source={}", esc(&n.p.source));
+        }
+        // Paint mode's dabs (picture 118), on the Tree generator
+        for l in &n.p.paint_layers {
+            let _ = writeln!(s, "paintlayer={}", l.to_line());
+        }
+        for d in &n.p.paint {
+            let _ = writeln!(s, "paint={}", d.to_line());
         }
         if !n.p.contents.is_empty() {
             let mut inner = String::new();
@@ -407,6 +414,14 @@ fn node_line(n: &mut Node, k: &str, v: &str) {
                 if k == "mats" { n.p.mat_list = list } else { n.p.ext_list = list }
             } else if k == "drawn" {
                 n.p.drawn.push(s2v3(v));
+            } else if k == "paint" {
+                if let Some(d) = PaintDab::from_line(v) {
+                    n.p.paint.push(d);
+                }
+            } else if k == "paintlayer" {
+                if let Some(l) = PaintLayer::from_line(v) {
+                    n.p.paint_layers.push(l);
+                }
             } else if k == "source" {
                 n.p.source = unesc(v);
             } else if k == "contents" {

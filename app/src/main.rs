@@ -1,6 +1,7 @@
 mod app;
 mod assets;
 mod containers;
+mod paint;
 mod scenetabs;
 mod cutout;
 mod gen;
@@ -1210,6 +1211,7 @@ async fn main() {
         assets::test_hook(&mut app, frames);
         assets::deco_test(&mut app, frames);
         app.pick_test(frames);
+        paint::paint_test(&mut app, frames);
         if !app.shot_queue.is_empty() {
             let (path, _, _) = app.shot_queue.remove(0);
             if !path.as_os_str().is_empty() {

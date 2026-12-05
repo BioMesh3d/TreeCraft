@@ -1078,11 +1078,12 @@ pub fn draw_mode_buttons(app: &mut App, ui: &mut Ui, rects: [Rect; 4]) {
     // everything else depends on them. Generator edits every node, Node one node, Freehand draws
     // branches; Tab steps through those three. Export shows the mesh export settings.
     let mode_cols = [Color::new(0.26, 0.52, 0.93, 1.0), Color::new(0.96, 0.56, 0.14, 1.0), Color::new(0.33, 0.72, 0.42, 1.0), Color::new(0.62, 0.42, 0.92, 1.0)];
-    let modes = [("mode.gen", "Generator"), ("mode.node", "Node"), ("mode.free", "Freehand"), ("mode.export", "Export")];
+    // picture 118: Paint replaces Export (Export moved to the File section of the default page)
+    let modes = [("mode.gen", "Generator"), ("mode.node", "Node"), ("mode.free", "Freehand"), ("mode.paint", "Paint")];
     let m = ui.mouse();
     for (k, (key, label)) in modes.iter().enumerate() {
         let r = rects[k];
-        let active = if k == 3 { app.export_tab } else { !app.export_tab && app.edit_mode as usize == k };
+        let active = !app.export_tab && app.edit_mode as usize == k;
         let hot = r.contains(m) && !ui.blocked && ui.popup.is_none();
         let c = mode_cols[k];
         if active {
@@ -1111,19 +1112,15 @@ pub fn draw_mode_buttons(app: &mut App, ui: &mut Ui, rects: [Rect; 4]) {
         if hot {
             if ui.inp.l_pressed {
                 ui.inp.l_pressed = false;
-                if k == 3 {
-                    app.export_tab = true;
-                } else {
-                    app.export_tab = false;
-                    app.set_edit_mode(k as u8);
-                }
+                app.export_tab = false;
+                app.set_edit_mode(k as u8);
             }
             ui.tooltip = Some(
                 match k {
                     0 => "Generator mode: property edits apply to the selected generator(s).\nHot key: Tab steps Generator > Node > Freehand",
                     1 => "Node mode: property edits apply to the picked node only.\nHot key: Tab",
                     2 => "Freehand mode: bend or draw branches by hand in the viewport.\nHot key: Tab",
-                    _ => "Export the tree as a mesh (FBX, OBJ or SpeedTree XML).\nHot key: Ctrl+E",
+                    _ => "Paint mode: paint the tree with materials and meshes using brushes",
                 }
                 .into(),
             );
@@ -1217,7 +1214,7 @@ pub fn draw_panel(app: &mut App, ui: &mut Ui, panel: Rect) {
             // narrow tabs stacked down the side, each as tall as its label (picture 70)
             let tx = if app.prefs.mode_bar == 1 { full.x + 3.0 } else { full.x + full.w - SIDE_TABS + 3.0 };
             draw_rectangle(if app.prefs.mode_bar == 1 { full.x } else { full.x + full.w - SIDE_TABS }, full.y + 26.0, SIDE_TABS, full.h - 26.0, C_PANEL2);
-            let labels = ["Generator", "Node", "Freehand", "Export"];
+            let labels = ["Generator", "Node", "Freehand", "Paint"];
             let mut ty = full.y + 32.0;
             let mut rects = [Rect::new(0.0, 0.0, 0.0, 0.0); 4];
             for (k, l) in labels.iter().enumerate() {
@@ -1282,7 +1279,15 @@ pub fn draw_panel(app: &mut App, ui: &mut Ui, panel: Rect) {
     // the Export tab (picture 68) takes the panel whatever is selected
     if app.export_tab {
         rows.prefix = "export".into();
+        // picture 118: back to the panel it came from
+        if rows.button("back", "< Back") {
+            app.export_tab = false;
+        }
         crate::export::export_rows(&mut rows, app);
+    } else if app.edit_mode == 3 {
+        // Paint mode (picture 118): its brushes and palette
+        rows.prefix = "paint".into();
+        crate::paint::paint_rows(&mut rows, app);
     } else if app.group_sel.map_or(false, |g| g < app.groups.len()) && matches!(app.sel, Sel::None) {
         // a group box (picture 94): its heading, comment, colour and transparency
         rows.prefix = "group".into();
@@ -1322,7 +1327,8 @@ pub fn draw_panel(app: &mut App, ui: &mut Ui, panel: Rect) {
                 // PivotPainter2 sits under Window properties (an empty slot keeps it in that column)
                 ("Edit", vec![("Wind", 10), ("Lighting", 11), ("Global properties", 1), ("Window properties", 2), ("Asset Browser", 14), ("PivotPainter2", 12)]),
                 // (Actions left out for now, picture 49)
-                ("File", vec![("New tree", 5), ("Open...", 6), ("Save", 7), ("Save As...", 8)]),
+                // picture 118: Export here (its settings open in this panel)
+                ("File", vec![("New tree", 5), ("Open...", 6), ("Save", 7), ("Save As...", 8), ("Export...", 15)]),
             ] {
                 rows.ui.text(sec, x, rows.y + 4.0, 14.0, C_TEXT);
                 rows.y += 28.0;
@@ -1375,6 +1381,7 @@ pub fn draw_panel(app: &mut App, ui: &mut Ui, panel: Rect) {
                 Some(13) => app.export_obj(),
                 // picture 109: the Asset Browser (Window > Asset Browser, Shift+F1)
                 Some(14) => app.assets.open = !app.assets.open,
+                Some(15) => app.export_tab = true,
                 _ => {}
             }
         }

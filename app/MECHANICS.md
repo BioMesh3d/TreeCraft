@@ -1126,3 +1126,150 @@ Estimated from the property names; the original's placement code for these modes
   - Reach as in Freehand: knob 18 px, hinge 17 px, band 11 px.
 - Leaf picking also tests the click's ray against every triangle of every leaf as drawn (found from the element vertex ranges), so any part of a leaf card picks it.
   - Test: clicks on the middle of 372 leaf triangles picked a leaf every time unless a branch was in front (0 picked nothing); the 513-click grid had 0 picks on empty space.
+
+## Picture 118: Paint mode (first version, to iterate)
+- The mode row is now Generator, Node, Freehand, Paint (purple). Export moved to the File section of the default page ("Export..."); its settings show in the Properties panel with a "< Back" button. Ctrl+E still opens them.
+- Paint mode's panel (paint.rs):
+  - Brushes: three big buttons, Material, Mesh and Eraser.
+  - Material brush shapes:
+    - Round.
+    - Splatter: Coverage 0.05-1 is the share of triangles under it that get painted.
+    - Streak along the branch: an ellipse 2.5 x the radius along it and 0.6 x across.
+  - Size is in screen pixels (4-300, default 40).
+  - Mesh brush:
+    - Shape: Scatter (Meshes per dab 1-30, default 4, scattered over the brush disc) or Single.
+    - Spacing 0.1-3 (default 0.6, a share of the brush size, between dabs while dragging).
+    - Mesh size 0.02-20 (default 0.6), size variation 0-1 (default 0.3).
+    - Random turn (on); Upright in the world (off: upright on the surface).
+  - Materials palette: swatches from the Materials tab (texture tinted with its colour), a click picks one. Meshes list: "Card (plain)" then the Meshes tab's meshes.
+  - Paint on this tree: counts of material dabs and painted meshes, and Clear all paint.
+- In the viewport:
+  - A ring shows the brush on the tree under the mouse, in the material's colour (green for meshes, red for the eraser), with the brush's world radius.
+  - Left-drag paints; material dabs go every 0.35 x the size.
+  - Shift+drag (or the Eraser) removes dabs whose place is within the brush.
+  - Alt+drag and the middle and right buttons move the view. [ and ] change the size by 1.2x.
+- Storage: the Tree generator's Params::paint list of PaintDab. Each dab is fixed to the node under the brush by how far along it is (0-1) and its direction out, so it follows the branch when the tree changes.
+  - Saved as paint= lines; undone with Ctrl+Z (part of the generators); kept by Remove unused assets.
+- Drawing (gen.rs apply_paint, after the tree grows):
+  - A material dab copies that node's triangles whose middle is under it, lifted along their normals by max(radius x 0.01, 0.003), growing 5% per later dab so later paint lies on top, in the dab's material.
+  - A mesh dab places its mesh (by its Growth axis) on the surface point, upright on the surface (or the world), turned by its spin, sized by its scale, in the picked material.
+- Test TM_PAINTTEST:
+  - 1 trunk dab added 122 triangles of paint, and 6 mesh dabs on branches placed 16 cards (64 triangles).
+  - 17 dabs were saved and read back.
+  - Erasing the trunk spot removed its paint.
+
+## Picture 119: Paint mode, round 2
+- Tabs: Material, Mesh, Vertex Colors. The Eraser tab is gone; each tab has a Paint | Erase switch.
+  - Erase (or Shift+drag) removes only that tab's kind of paint, and only on the active layer, within the brush.
+- Viewport, as in ZBrush:
+  - A left drag that starts on the tree paints and holds the view still.
+  - One that starts off the tree turns the view (before, every press started a stroke, so turning needed Alt).
+- Vertex Colors tab:
+  - Settings: Colour, Size, Hardness (0-0.99, default 0.5: the share of the brush at full strength, then a smooth fade to its edge) and Flow (0.02-1, default 0.6).
+  - Strokes go every 0.25 x the size.
+  - A dab (PaintDab kind 2, hardness in `strength`) colours the vertices of its node within reach.
+  - Each layer's dabs pile up on the layer first (paint over paint), then the layer goes onto the surface by its blend mode at its opacity.
+  - The vertex colour multiplies the material, as all vertex colours do.
+- White paint fixed:
+  - Painted copies used to keep the bark's white vertex colours, and a material with a colour gradient takes its colour from the vertex colours, so it came out white.
+  - Painted triangles and meshes now carry the material's gradient colour (at the dab's place along the branch, or the middle for meshes), or white when it has none.
+- Mesh tab:
+  - "Use the mesh's material" (default on) paints with the mesh's own Meshes-tab material, so it keeps its texture. The palette is used when it's off or the mesh has none.
+  - Meshes on a one-sided material get back faces, so they show from both sides.
+- Layers palette, like Photoshop:
+  - The top layer is listed first. Each row has an eye (shown/hidden), its name with the number of dabs, and its blend mode with opacity. A click picks the layer painted on.
+  - Buttons: New, Delete (its paint goes with it; the last layer stays), Up, Down.
+  - Then the active layer's Name, Opacity, Blend mode (Normal, Multiply, Screen, Add, Subtract) and Shown.
+  - Saved as paintlayer= lines on the Tree. Dabs carry their layer (older files sit on layer 1).
+- Drawing:
+  - Material and mesh paint on a Normal layer at 100% joins the tree's own geometry.
+  - Any other layer goes into TreeGeo::paint_parts, drawn after the tree with a blended copy of the tree shader:
+    - Normal: alpha.
+    - Multiply: dst x mix(1, c, opacity).
+    - Screen: one, 1 - src colour.
+    - Add: one, one.
+    - Subtract: reverse-subtract.
+  - Depth is tested but not written.
+- Test TM_PAINTTEST:
+  - 22 dabs: 1 gradient-red trunk dab (390 red corners), 19 cards (152 triangles with backs), and on a Multiply 50% "Shade" layer 1 vertex dab (48 vertices tinted) plus 1 blended material part.
+  - Saved and read back with 2 layers.
+  - Erasing with the Material tab removed only layer 1's material dab.
+  - Hiding Shade took its tint away.
+
+## Picture 120: material paint as brush paint, vertex colours only when asked
+- Material brush: paint on the surface, cut to the brush like pixels, not a block of copied triangles.
+  - Its own Hardness (0-0.99, default 0.6) and Flow (0.02-1, default 0.8), saved in PaintDab::hardness and opacity.
+- How it's made (gen.rs decal_tris):
+  - Every triangle of the painted node that the brush touches (closest point within the brush, so a brush smaller than the tree's triangles still paints) is cut into quarters until its sides are at most half the brush radius. Pieces wholly outside are dropped.
+  - It's lifted max(min(r x 0.004, 0.01), 0.0008) along the normal (before: r x 0.01 or more, which floated).
+  - Each corner's colour holds where it lies in the brush, -2..2 per axis, with the edge at 1. A Streak is an ellipsoid 2.5 r along the branch and 0.6 r across.
+- How it's drawn (always in paint_parts, with the paint shader):
+  - Per pixel, alpha = (1 - smoothstep(hardness, 1, distance)) x flow, times layer opacity.
+  - Splatter keeps pixels where noise(d x 5 + world x 2) < Coverage.
+  - The material's texture, normal map and lighting come from the bark's UVs. Its colour is the material's gradient at the dab (PaintTint) or white.
+  - Depth is tested, not written, so overlapping dabs build up like strokes.
+- Vertex colours show only while the Vertex Colors tab is open (the view switches to Render > Vertex Colors > Color) or in a Render > Vertex Colors mode.
+  - TreeGeo::vc_orig keeps the colours vertex paint replaced.
+  - The viewport uploads the tree without them otherwise (render::upload_vc) and re-uploads when that changes.
+  - Export keeps the painted colours.
+- Test:
+  - A brush dab of radius ~60 px made about 600 small triangles. 85% of the corners are inside the brush and the farthest is 1.31 radii out.
+  - The gradient material gave the tint (0.90, 0.10, 0.10).
+  - In the default view 0 vertices showed the blue vertex paint.
+
+## Picture 121: brush alphas, AO mask, Paintable, pivot, export
+- Brush alpha:
+  - The Material tab shows ten alphas as thumbnails. All are TreeCraft's own noise patterns, 128 px, made at start-up:
+    - Round: plain.
+    - Clouds: fbm 4x, 5 octaves, 0.38-0.66.
+    - Speckle: Worley dots at 11x.
+    - Spatter: fbm blots plus small dots.
+    - Cells: Worley f2-f1 > 0.04-0.12.
+    - Cracks: Worley edges.
+    - Stripes: wavy sine.
+    - Grain: fibres 26:2.5.
+    - Scales: rows of rounded scales.
+    - Lichen: ringed crusts.
+  - The shader reads the alpha across the brush's face. Each corner's colour now holds x and y along the surface and z out of it.
+  - Each dab's face is turned by a random angle from its seed, so patterns don't repeat along a stroke. A Streak isn't turned.
+  - Strength = soft edge from Hardness x alpha x Flow x layer opacity.
+  - Saved as PaintDab::alpha.
+- AO mask (-1..1, PaintDab::ao_mask):
+  - It reads the painted surface's AO slot picture, or else its Color picture's brightness x 1.8.
+  - Above 0, paint goes to the dark, deep parts; below 0, to the raised parts. alpha x= mix(1, smoothstep(0.3, 0.7, depth), |mask|).
+  - The surface's material comes with each piece (PaintPart::base_material).
+  - A surface with no picture skips the mask.
+- Materials tab > Settings > Main > Paintable (default on, saved as `paintable`): unticked, the material leaves Paint mode's Material palette.
+- Paint mode turns the view around the last spot the brush touched (Cam::orbit_about turns the whole camera about it, so it stays put on screen; perspective only).
+- Export:
+  - File > Export... > Paint offers: With the tree (default), Leave out, or Only the painted parts. The Paint panel also has an "Export painted parts..." button.
+  - Painted material exports as its own mesh, `<piece>_Paint<n>_<material>`, in that material. The brush strength is in the vertex colours: FBX LayerElementColor "PaintStrength" with alpha; OBJ `v x y z r g b` as grey.
+  - Splatter holes and the AO mask aren't baked.
+  - Meshes painted on a Normal 100% layer stay with the tree's own parts.
+- Test:
+  - Only-painted OBJ: 1 part, 3201 coloured points.
+  - Without paint: 2 parts.
+  - Lichen part with AO 0.70.
+  - The pivot stayed at the same screen spot (763.25, 575.95) after turning.
+  - Unticking Paintable left 2 of 3 materials in the palette.
+
+## Picture 122: paint only on the facing side, brush tip preview, AO source, Paintable off
+- Brush paint takes only the triangles of its node whose summed corner normals point the way the dab faces out (dot > 0.05), not the far side of a trunk the brush's sphere reached.
+  - Before, that far-side paint could show through. Now the dab's triangles halve (test: 599 -> 293), with 0 corners deep behind the brush.
+- Brush tip: the Material brush's circle shows the chosen alpha inside it, in the brush colour at 45%.
+  - The palette lights the chosen alpha's tile, and its heading reads "Brush alpha: <name>".
+  - Thumbnails are now white with alpha at 64 px.
+- AO from (shown when AO mask isn't 0; PaintDab::ao_source, model::AO_SOURCES):
+  - "Generated from the bark picture" (0, default) reads the surface's Color picture's brightness x 1.8.
+  - "The material's AO map" (1) reads the surface material's AO slot only. With no picture there, there's no AO effect.
+- Paintable is now off by default for every material (Material::new); older files without the line read as off.
+
+## Picture 123: paint showing through the trunk (the real cause)
+- miniquad 0.4.11 (graphics/gl.rs apply_pipeline) turns GL_DEPTH_TEST off for any pipeline with depth_write false, whatever its depth_test says.
+  - The paint pipelines had depth_write false, so paint was drawn over everything: through the trunk and the branches in front of it.
+- Fix: the paint pipelines write depth (the test stays on, LessOrEqual).
+  - Their vertex shader nudges each point 0.00001 x w toward the camera in clip space. That's about 0.0005 x the view distance in tree units at the view's centre, so paint still wins over the bark it lies on and later dabs over earlier ones.
+- Test (TM_PAINTBACK=0/1 with TM_PAINTTEST):
+  - One 25 px dab in the middle of the trunk's front (out (0.56, 0.01, 0.83), the camera's way).
+  - Front view: 4210 red pixels. Same view turned to the back: 2 (the X axis marker).
+  - In earlier runs a dab placed past the trunk's edge legitimately paints its side, which shows from both views.

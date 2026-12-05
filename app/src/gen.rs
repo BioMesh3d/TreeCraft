@@ -162,6 +162,39 @@ pub struct TreeGeo {
     last_leaf_pts: Vec<Vec3>,
     /// The element each spine (by its index in the spine list) became.
     pp_of_spine: HashMap<usize, (u32, usize)>,
+    /// Paint on layers that mix with what's under them (picture 119): drawn after the tree, in
+    /// layer order, each with its blend mode and opacity.
+    pub paint_parts: Vec<PaintPart>,
+    /// Picture 120: the colours vertex-colour paint replaced (material, chunk, vertex, colour
+    /// before), so the viewport can show the tree without them outside Vertex Colors painting.
+    pub vc_orig: Vec<(usize, usize, usize, [u8; 4])>,
+}
+
+/// Painted geometry drawn over the tree (pictures 119-120).
+pub struct PaintPart {
+    pub material: usize,
+    /// model::BLEND_MODES index.
+    pub blend: u8,
+    pub opacity: f32,
+    /// Picture 120: brush paint (`decal`): each vertex's colour holds where it lies in its dab's
+    /// brush (-2..2 on each axis, the brush's edge at 1), so the shader cuts the paint to the
+    /// brush shape per pixel - full inside `hardness`, fading to the edge, times `flow`, holed by
+    /// splatter noise below `coverage` - in the material with `tint` (its gradient's colour).
+    /// Painted meshes on blended layers aren't decals and keep their own colours.
+    pub decal: bool,
+    pub hardness: f32,
+    pub flow: f32,
+    pub coverage: f32,
+    pub tint: [f32; 3],
+    /// Picture 121: the brush alpha (paint::ALPHAS), read across the brush's face (the colour's
+    /// first two axes lie along the surface, the third out of it); the AO mask and the material
+    /// of the surface painted on, whose AO map (or Color picture) it reads.
+    pub alpha: u8,
+    pub ao_mask: f32,
+    pub base_material: usize,
+    /// model::AO_SOURCES (picture 122).
+    pub ao_source: u8,
+    pub geo: MatGeo,
 }
 
 /// A leaf as made: its pivot, the way it points (out), its side (right) and face (nrm), how far it
@@ -628,7 +661,380 @@ pub fn generate(ctx: &GenCtx) -> TreeGeo {
             }
         }
     }
+    // Paint mode (picture 118): what was painted onto the tree, on the tree as it is now
+    apply_paint(ctx, &mut geo, &cache);
     geo
+}
+
+/// Where a dab of paint sits now (picture 118): the point `t` along its node's middle line, out
+/// to the surface in its direction; returns that point, the way out and the node's direction.
+pub fn paint_anchor(geo: &TreeGeo, d: &PaintDab) -> Option<(Vec3, Vec3, Vec3)> {
+    let h = geo.hits.iter().find(|h| h.0 == d.gen && h.1 == d.node as usize && h.2.len() > 1).or_else(|| geo.hits.iter().find(|h| h.0 == d.gen && h.1 == d.node as usize))?;
+    let (pts, rad) = (&h.2, &h.3);
+    if pts.len() == 1 {
+        let o = d.dir.normalize_or(Vec3::Y);
+        return Some((pts[0] + o * rad.first().copied().unwrap_or(0.0) * 0.2, o, any_perp(o)));
+    }
+    let total: f32 = pts.windows(2).map(|w| w[0].distance(w[1])).sum();
+    let goal = d.t.clamp(0.0, 1.0) * total;
+    let mut acc = 0.0;
+    for (i, w) in pts.windows(2).enumerate() {
+        let len = w[0].distance(w[1]);
+        if acc + len >= goal || i + 2 == pts.len() {
+            let f = if len > 0.0 { ((goal - acc) / len).clamp(0.0, 1.0) } else { 0.0 };
+            let c = w[0].lerp(w[1], f);
+            let tan = (w[1] - w[0]).normalize_or(Vec3::Y);
+            let r0 = rad.get(i).copied().unwrap_or(0.0);
+            let r1 = rad.get(i + 1).copied().unwrap_or(r0);
+            let out = (d.dir - tan * d.dir.dot(tan)).normalize_or(any_perp(tan));
+            return Some((c + out * (r0 + (r1 - r0) * f), out, tan));
+        }
+        acc += len;
+    }
+    None
+}
+
+/// The layer a dab sits on (picture 119): whether it's shown, its opacity and blend mode; a dab on
+/// a layer that no longer exists is on a plain one.
+pub fn paint_layer(p: &Params, l: u32) -> (bool, f32, u8) {
+    match p.paint_layers.get(l as usize) {
+        Some(x) => (x.visible, x.opacity.clamp(0.0, 1.0), x.blend),
+        None => (true, 1.0, 0),
+    }
+}
+
+/// `b` laid over `a` by model::BLEND_MODES `mode`.
+pub fn blend_rgb(mode: u8, a: Vec3, b: Vec3) -> Vec3 {
+    match mode {
+        1 => a * b,
+        2 => Vec3::ONE - (Vec3::ONE - a) * (Vec3::ONE - b),
+        3 => (a + b).min(Vec3::ONE),
+        4 => (a - b).max(Vec3::ZERO),
+        _ => b,
+    }
+}
+
+/// Painted geometry waiting to be put on its layer: loose triangles and whole meshes.
+#[derive(Default)]
+struct PaintOut {
+    soup: Vec<Vertex>,
+    meshes: Vec<(Vec<Vertex>, Vec<u16>)>,
+    /// Brush paint: the brush settings and colour its part draws with.
+    decal: Option<(f32, f32, f32, [f32; 3])>,
+}
+
+/// How far the triangle `a b c` comes to the origin.
+fn tri_dist0(a: Vec3, b: Vec3, c: Vec3) -> f32 {
+    let (ab, ac) = (b - a, c - a);
+    let (d1, d2) = (ab.dot(-a), ac.dot(-a));
+    if d1 <= 0.0 && d2 <= 0.0 {
+        return a.length();
+    }
+    let (d3, d4) = (ab.dot(-b), ac.dot(-b));
+    if d3 >= 0.0 && d4 <= d3 {
+        return b.length();
+    }
+    let vc = d1 * d4 - d3 * d2;
+    if vc <= 0.0 && d1 >= 0.0 && d3 <= 0.0 {
+        return (a + ab * (d1 / (d1 - d3))).length();
+    }
+    let (d5, d6) = (ab.dot(-c), ac.dot(-c));
+    if d6 >= 0.0 && d5 <= d6 {
+        return c.length();
+    }
+    let vb = d5 * d2 - d1 * d6;
+    if vb <= 0.0 && d2 >= 0.0 && d6 <= 0.0 {
+        return (a + ac * (d2 / (d2 - d6))).length();
+    }
+    let va = d3 * d6 - d5 * d4;
+    if va <= 0.0 && d4 - d3 >= 0.0 && d5 - d6 >= 0.0 {
+        return (b + (c - b) * ((d4 - d3) / ((d4 - d3) + (d5 - d6)))).length();
+    }
+    let s = va + vb + vc;
+    if s.abs() < 1e-12 {
+        return a.length().min(b.length()).min(c.length());
+    }
+    (a + ab * (vb / s) + ac * (vc / s)).length()
+}
+
+fn vmid(a: &Vertex, b: &Vertex) -> Vertex {
+    let n = (a.normal + b.normal) * 0.5;
+    let n3 = n.truncate().normalize_or(a.normal.truncate());
+    Vertex { position: (a.position + b.position) * 0.5, uv: (a.uv + b.uv) * 0.5, color: a.color, normal: vec4(n3.x, n3.y, n3.z, n.w) }
+}
+
+/// Picture 120: the part of triangle `t` under a brush, cut into small enough pieces that the
+/// brush's round edge shows (each piece's sides at most half the brush's radius), every corner
+/// carrying where it lies in the brush (`to_d`, the edge at 1) in its colour and lifted `lift`
+/// along its normal. Pieces wholly outside the brush are left out, so a brush smaller than the
+/// tree's own triangles still paints only where it touches.
+fn decal_tris(out: &mut Vec<Vertex>, t: [Vertex; 3], to_d: &dyn Fn(Vec3) -> Vec3, lift: f32, depth: u32) {
+    let d = [to_d(t[0].position), to_d(t[1].position), to_d(t[2].position)];
+    if tri_dist0(d[0], d[1], d[2]) >= 1.0 {
+        return;
+    }
+    let edge = d[0].distance(d[1]).max(d[1].distance(d[2])).max(d[2].distance(d[0]));
+    if edge > 0.5 && depth < 7 {
+        let (m01, m12, m20) = (vmid(&t[0], &t[1]), vmid(&t[1], &t[2]), vmid(&t[2], &t[0]));
+        decal_tris(out, [t[0], m01, m20], to_d, lift, depth + 1);
+        decal_tris(out, [m01, t[1], m12], to_d, lift, depth + 1);
+        decal_tris(out, [m20, m12, t[2]], to_d, lift, depth + 1);
+        decal_tris(out, [m01, m12, m20], to_d, lift, depth + 1);
+        return;
+    }
+    for k in 0..3 {
+        let mut v = t[k];
+        let e = |x: f32| (((x.clamp(-2.0, 2.0) + 2.0) / 4.0) * 255.0).round() as u8;
+        v.color = [e(d[k].x), e(d[k].y), e(d[k].z), 255];
+        v.position += v.normal.truncate().normalize_or_zero() * lift;
+        out.push(v);
+    }
+}
+
+/// Draw the tree's paint (pictures 118-119), layer by layer from the bottom:
+/// - a vertex-colour dab (kind 2) colours the surface itself: every vertex of its node within
+///   reach, fully inside its hardness and fading out to its edge; a layer's dabs pile up on the
+///   layer first, then the layer goes onto the surface by its blend mode and opacity;
+/// - a material dab (kind 0) is brush paint (picture 120): the part of its node's surface under
+///   the brush (round or a streak along the branch), cut finely and laid a hair over it, drawn by
+///   the paint shader only inside the brush's soft edge (splatter holes it with noise), in the
+///   material's own colour (its gradient's when it has one - picture 119);
+/// - a mesh dab (kind 1) places its mesh on the surface, upright on it (or in the world), turned
+///   and sized, with back faces when its material is one-sided so it shows from both sides.
+/// Material and mesh paint on a Normal layer at full opacity joins the tree's own geometry;
+/// on any other layer it goes to `geo.paint_parts`, drawn after the tree with the layer's blend.
+fn apply_paint(ctx: &GenCtx, geo: &mut TreeGeo, cache: &[Option<MeshGeom>]) {
+    let Some(tree) = ctx.nodes.iter().find(|n| n.kind == Kind::Tree) else { return };
+    let p = &tree.p;
+    if p.paint.is_empty() {
+        return;
+    }
+    // shown dabs, bottom layer first, each layer's in the order painted
+    let mut order: Vec<usize> = (0..p.paint.len()).filter(|k| paint_layer(p, p.paint[*k].layer).0).collect();
+    order.sort_by_key(|k| (p.paint[*k].layer, *k));
+    let mut ranges: HashMap<(u32, usize), Vec<(usize, usize, usize, usize)>> = HashMap::new();
+    for (mi, ci, a, b, key) in &geo.pp_ranges {
+        ranges.entry(*key).or_default().push((*mi, *ci, *a, *b));
+    }
+    // 1. vertex colours, straight into the surface
+    let mut seen: std::collections::HashSet<(usize, usize, usize)> = std::collections::HashSet::new();
+    let mut k0 = 0;
+    while k0 < order.len() {
+        let layer = p.paint[order[k0]].layer;
+        let mut k1 = k0;
+        while k1 < order.len() && p.paint[order[k1]].layer == layer {
+            k1 += 1;
+        }
+        let (_, lop, lbl) = paint_layer(p, layer);
+        let mut lay: HashMap<(usize, usize, usize), (Vec3, f32)> = HashMap::new();
+        for &k in &order[k0..k1] {
+            let d = &p.paint[k];
+            if d.kind != 2 {
+                continue;
+            }
+            let (Some((c, _, _)), Some(rs)) = (paint_anchor(geo, d), ranges.get(&(d.gen, d.node as usize))) else { continue };
+            let r = d.radius.max(1e-4);
+            let hard = d.strength.clamp(0.0, 0.99);
+            let col = Vec3::from(d.color);
+            for (mi, ci, a, b) in rs {
+                let Some(ch) = geo.mats.get(mi).and_then(|m| m.chunks.get(*ci)) else { continue };
+                for vi in *a..(*b).min(ch.v.len()) {
+                    let dist = ch.v[vi].position.distance(c) / r;
+                    if dist >= 1.0 {
+                        continue;
+                    }
+                    let w = if dist <= hard {
+                        1.0
+                    } else {
+                        let x = (1.0 - dist) / (1.0 - hard);
+                        x * x * (3.0 - 2.0 * x)
+                    };
+                    let a1 = (w * d.opacity).clamp(0.0, 1.0);
+                    let e = lay.entry((*mi, *ci, vi)).or_insert((col, 0.0));
+                    let na = e.1 + a1 * (1.0 - e.1);
+                    if na > 1e-6 {
+                        e.0 = (col * a1 + e.0 * e.1 * (1.0 - a1)) / na;
+                    }
+                    e.1 = na;
+                }
+            }
+        }
+        for ((mi, ci, vi), (col, a)) in lay {
+            if let Some(v) = geo.mats.get_mut(&mi).and_then(|m| m.chunks.get_mut(ci)).and_then(|ch| ch.v.get_mut(vi)) {
+                // (picture 120: kept, so the viewport can show the tree without its vertex paint)
+                if seen.insert((mi, ci, vi)) {
+                    geo.vc_orig.push((mi, ci, vi, v.color));
+                }
+                let base = vec3(v.color[0] as f32, v.color[1] as f32, v.color[2] as f32) / 255.0;
+                let o = base.lerp(blend_rgb(lbl, base, col), a * lop);
+                for q in 0..3 {
+                    v.color[q] = (o[q].clamp(0.0, 1.0) * 255.0).round() as u8;
+                }
+            }
+        }
+        k0 = k1;
+    }
+    // the colour painted geometry carries: its material's gradient, or white
+    let grad = geo.grad.clone();
+    let tint = |mat: usize, t: f32, alpha: u8| -> [u8; 4] {
+        match grad.get(&mat) {
+            Some((ga, gb, gm)) => {
+                let f = crate::colorwheel::grad_t(t.clamp(0.0, 1.0), *gm);
+                let c = |q: usize| ((ga[q] + (gb[q] - ga[q]) * f).clamp(0.0, 1.0) * 255.0).round() as u8;
+                [c(0), c(1), c(2), alpha]
+            }
+            None => [255, 255, 255, alpha],
+        }
+    };
+    // 2. material dabs: the triangles of each painted node
+    let mut tris_of: HashMap<(u32, usize), Vec<(usize, usize, usize)>> = HashMap::new();
+    let wanted: std::collections::HashSet<(u32, usize)> = order.iter().map(|k| &p.paint[*k]).filter(|d| d.kind == 0).map(|d| (d.gen, d.node as usize)).collect();
+    if !wanted.is_empty() {
+        let mut by_chunk: HashMap<(usize, usize), Vec<(usize, usize, (u32, usize))>> = HashMap::new();
+        for (mi, ci, a, b, key) in &geo.pp_ranges {
+            if wanted.contains(key) {
+                by_chunk.entry((*mi, *ci)).or_default().push((*a, *b, *key));
+            }
+        }
+        for ((mi, ci), mut rs) in by_chunk {
+            rs.sort_by_key(|r| r.0);
+            let Some(ch) = geo.mats.get(&mi).and_then(|m| m.chunks.get(ci)) else { continue };
+            for (ti, tri) in ch.i.chunks(3).enumerate() {
+                if tri.len() < 3 {
+                    continue;
+                }
+                let v0 = tri[0] as usize;
+                let at = rs.partition_point(|r| r.0 <= v0);
+                if at > 0 && v0 < rs[at - 1].1 {
+                    tris_of.entry(rs[at - 1].2).or_default().push((mi, ci, ti));
+                }
+            }
+        }
+    }
+    // (layer, material, brush paint or mesh, hardness, flow, coverage, alpha, AO mask, surface
+    // material) -> what's painted
+    type Key = (u32, usize, u8, u32, u32, u32, u8, u32, usize, u8);
+    let mut out: std::collections::BTreeMap<Key, PaintOut> = std::collections::BTreeMap::new();
+    for &k in order.iter() {
+        let d = &p.paint[k];
+        if d.kind == 2 {
+            continue;
+        }
+        let Some((centre, o, tan)) = paint_anchor(geo, d) else { continue };
+        if d.kind == 0 {
+            // picture 120: brush paint on the surface, cut to the brush's shape per pixel
+            if d.material >= ctx.materials.len() {
+                continue;
+            }
+            let Some(list) = tris_of.get(&(d.gen, d.node as usize)) else { continue };
+            let r = d.radius.max(1e-4);
+            let lift = (r * 0.004).clamp(0.0008, 0.01);
+            let side0 = tan.cross(o).normalize_or(any_perp(tan));
+            // picture 121: each dab's brush face turned its own way, so a patterned alpha doesn't
+            // repeat along a stroke (a streak keeps its length along the branch)
+            let streak = d.shape == 2;
+            let turn = if streak || d.alpha == 0 { 0.0 } else { hash01(d.seed as u64, 7, 11) * std::f32::consts::PI };
+            let (ax, ay) = (side0 * turn.cos() + tan * turn.sin(), tan * turn.cos() - side0 * turn.sin());
+            let (rx, ry, rz) = if streak { (r * 0.6, r * 2.5, r * 0.6) } else { (r, r, r) };
+            let to_d = move |q: Vec3| -> Vec3 {
+                let v = q - centre;
+                vec3(v.dot(ax) / rx, v.dot(ay) / ry, v.dot(o) / rz)
+            };
+            let mut soups: HashMap<usize, Vec<Vertex>> = HashMap::new();
+            for &(mi, ci, ti) in list {
+                let Some(ch) = geo.mats.get(&mi).and_then(|m| m.chunks.get(ci)) else { continue };
+                let tri = &ch.i[ti * 3..ti * 3 + 3];
+                let (Some(a), Some(b), Some(c)) = (ch.v.get(tri[0] as usize), ch.v.get(tri[1] as usize), ch.v.get(tri[2] as usize)) else { continue };
+                // picture 122: only the side facing the brush - paint used to wrap round to the
+                // far side of a trunk, where it could show through
+                let n = (a.normal + b.normal + c.normal).truncate();
+                if n.dot(o) <= 0.05 * n.length() {
+                    continue;
+                }
+                decal_tris(soups.entry(mi).or_default(), [*a, *b, *c], &to_d, lift, 0);
+            }
+            let hard = d.hardness.clamp(0.0, 0.99);
+            let flow = d.opacity.clamp(0.0, 1.0);
+            let cov = if d.shape == 1 { d.strength.clamp(0.0, 1.0) } else { 1.0 };
+            let ao = d.ao_mask.clamp(-1.0, 1.0);
+            let t = tint(d.material, d.t, 255);
+            for (base, soup) in soups {
+                if soup.is_empty() {
+                    continue;
+                }
+                let po = out.entry((d.layer, d.material, 0, hard.to_bits(), flow.to_bits(), cov.to_bits(), d.alpha, ao.to_bits(), base, d.ao_source)).or_default();
+                po.decal.get_or_insert((hard, flow, cov, [t[0] as f32 / 255.0, t[1] as f32 / 255.0, t[2] as f32 / 255.0]));
+                po.soup.extend(soup);
+            }
+        } else {
+            let mi = if d.mesh <= ctx.meshes.len() { d.mesh } else { 0 };
+            let Some(g) = cache.get(mi).and_then(|g| g.as_ref()).filter(|g| !g.is_empty()).or_else(|| cache.first().and_then(|g| g.as_ref())) else { continue };
+            let Some(m) = ctx.materials.get(d.material) else { continue };
+            let growth = if mi == 0 { 1 } else { ctx.meshes[mi - 1].growth };
+            let (ax_r, ax_g, ax_n) = crate::meshio::growth_frame(growth);
+            let up = if d.upright { Vec3::Y } else { o };
+            let right0 = (tan - up * tan.dot(up)).normalize_or(any_perp(up));
+            let right = Quat::from_axis_angle(up, d.spin) * right0;
+            let face = right.cross(up).normalize_or_zero();
+            let s = d.scale.max(0.001);
+            let col = tint(d.material, 0.5, 255);
+            let mut v = Vec::with_capacity(g.pos.len() * 2);
+            for (k, q) in g.pos.iter().enumerate() {
+                let pp = centre + right * (q.dot(ax_r) * s) + up * (q.dot(ax_g) * s) + face * (q.dot(ax_n) * s);
+                let sn = g.nrm.get(k).copied().unwrap_or(Vec3::Z);
+                let n = (right * sn.dot(ax_r) + up * sn.dot(ax_g) + face * sn.dot(ax_n)).normalize_or(face);
+                v.push(vtx(pp, g.uv.get(k).copied().unwrap_or(Vec2::ZERO), col, n, 1.0));
+            }
+            let mut idx: Vec<u16> = g.idx.chunks(3).filter(|f| f.len() == 3).flat_map(|f| [f[0] as u16, f[1] as u16, f[2] as u16]).collect();
+            // picture 119: a one-sided material would hide the mesh's back, so it gets back faces
+            if !m.two_sided && v.len() * 2 < 60000 {
+                let n0 = v.len();
+                for k in 0..n0 {
+                    let mut b = v[k];
+                    b.normal = vec4(-b.normal.x, -b.normal.y, -b.normal.z, b.normal.w);
+                    v.push(b);
+                }
+                let back: Vec<u16> = idx.chunks(3).flat_map(|f| [f[0] + n0 as u16, f[2] + n0 as u16, f[1] + n0 as u16]).collect();
+                idx.extend(back);
+            }
+            out.entry((d.layer, d.material, 1, 0, 0, 0, 0, 0, 0, 0)).or_default().meshes.push((v, idx));
+        }
+    }
+    // onto the layers
+    for ((layer, mat, _, _, _, _, alpha, ao_bits, base_material, ao_source), po) in out {
+        let (_, op, bl) = paint_layer(p, layer);
+        let (mut nt, mut nv) = (0, 0);
+        {
+            let mg: &mut MatGeo = if po.decal.is_none() && bl == 0 && op >= 0.999 {
+                geo.mats.entry(mat).or_default()
+            } else {
+                let (hardness, flow, coverage, tint) = po.decal.unwrap_or((0.0, 1.0, 1.0, [1.0; 3]));
+                geo.paint_parts.push(PaintPart { material: mat, blend: bl, opacity: op, decal: po.decal.is_some(), hardness, flow, coverage, tint, alpha, ao_mask: f32::from_bits(ao_bits), base_material, ao_source, geo: MatGeo::default() });
+                &mut geo.paint_parts.last_mut().unwrap().geo
+            };
+            for tri in po.soup.chunks(3) {
+                if tri.len() < 3 {
+                    continue;
+                }
+                let ch = mg.chunk_for(3);
+                let s = ch.v.len() as u16;
+                ch.v.extend_from_slice(tri);
+                ch.i.extend_from_slice(&[s, s + 1, s + 2]);
+                nt += 1;
+                nv += 3;
+            }
+            for (v, idx) in po.meshes {
+                let ch = mg.chunk_for(v.len());
+                let s = ch.v.len();
+                nt += idx.len() / 3;
+                nv += v.len();
+                ch.v.extend(v);
+                ch.i.extend(idx.iter().map(|i| (s + *i as usize) as u16));
+            }
+        }
+        geo.tris += nt;
+        geo.verts += nv;
+    }
 }
 
 /// The Tree generator's Generation > Size scalar and Shape > Sink / Roll (picture 49): the whole

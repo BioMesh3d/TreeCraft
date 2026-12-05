@@ -147,6 +147,143 @@ pub struct Params {
     pub contents: Vec<Node>,
     /// A container: the file its generators came from.
     pub source: String,
+    /// Paint mode (picture 118), kept on the Tree generator: every dab of material or mesh
+    /// painted onto the tree.
+    pub paint: Vec<PaintDab>,
+    /// Paint mode's layers (picture 119), bottom first; empty means one plain layer.
+    pub paint_layers: Vec<PaintLayer>,
+}
+
+/// One dab of paint (picture 118), fixed to the node it was painted on - generator `gen`, its
+/// node `node`, `t` of the way along it and `dir` out from its middle - so it stays put when the
+/// tree changes. `kind` 0 lays material `material` over the surface within `radius` (`shape` 0
+/// round, 1 splatter with `strength` coverage, 2 a streak along the branch); 1 places mesh `mesh`
+/// (1 = the first in the Meshes tab) `scale` big, turned `spin` round the surface, upright on the
+/// surface or (`upright`) in the world.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PaintDab {
+    pub kind: u8,
+    pub gen: u32,
+    pub node: u32,
+    pub t: f32,
+    pub dir: Vec3,
+    pub radius: f32,
+    pub shape: u8,
+    pub strength: f32,
+    pub material: usize,
+    pub mesh: usize,
+    pub scale: f32,
+    pub spin: f32,
+    pub upright: bool,
+    pub seed: u32,
+    /// Picture 119: the layer it's on (an index into Params::paint_layers), the colour of a
+    /// vertex-colour dab (`kind` 2, whose `strength` is its hardness) and how strongly it paints.
+    pub layer: u32,
+    pub color: [f32; 3],
+    pub opacity: f32,
+    /// Picture 120: a material dab's brush hardness (the share of it at full strength before it
+    /// fades to its edge).
+    pub hardness: f32,
+    /// Picture 121: the brush alpha (paint::ALPHAS) and the AO mask (-1..1: above 0 more paint in
+    /// the dark, deep parts of the surface's AO, below 0 on its raised parts).
+    pub alpha: u8,
+    pub ao_mask: f32,
+    /// Picture 122: where the AO mask reads depth - 0 worked out from the surface's Color
+    /// picture, 1 the surface material's own AO map (no AO effect when it has none).
+    pub ao_source: u8,
+}
+
+pub const AO_SOURCES: [&str; 2] = ["Generated from the bark picture", "The material's AO map"];
+
+/// A layer of paint (picture 119), like a layer in a picture editor: shown or hidden, its opacity
+/// and how it mixes with what's under it (BLEND_MODES).
+#[derive(Clone, Debug, PartialEq)]
+pub struct PaintLayer {
+    pub name: String,
+    pub visible: bool,
+    pub opacity: f32,
+    pub blend: u8,
+}
+
+pub const BLEND_MODES: [&str; 5] = ["Normal", "Multiply", "Screen", "Add", "Subtract"];
+
+impl PaintLayer {
+    pub fn new(name: &str) -> Self {
+        PaintLayer { name: name.to_string(), visible: true, opacity: 1.0, blend: 0 }
+    }
+    pub fn to_line(&self) -> String {
+        format!("{},{},{},{}", self.visible as u8, self.opacity, self.blend, self.name)
+    }
+    pub fn from_line(v: &str) -> Option<Self> {
+        let mut it = v.splitn(4, ',');
+        let vis = it.next()?.trim().parse::<f32>().ok()?;
+        let op = it.next()?.trim().parse::<f32>().ok()?;
+        let bl = it.next()?.trim().parse::<f32>().ok()?;
+        Some(PaintLayer { visible: vis > 0.5, opacity: op.clamp(0.0, 1.0), blend: (bl as u8).min(BLEND_MODES.len() as u8 - 1), name: it.next().unwrap_or("Layer").to_string() })
+    }
+}
+
+impl PaintDab {
+    pub fn to_line(&self) -> String {
+        format!(
+            "{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}",
+            self.kind,
+            self.gen,
+            self.node,
+            self.t,
+            self.dir.x,
+            self.dir.y,
+            self.dir.z,
+            self.radius,
+            self.shape,
+            self.strength,
+            self.material,
+            self.mesh,
+            self.scale,
+            self.spin,
+            self.upright as u8,
+            self.seed,
+            self.layer,
+            self.color[0],
+            self.color[1],
+            self.color[2],
+            self.opacity,
+            self.hardness,
+            self.alpha,
+            self.ao_mask,
+            self.ao_source
+        )
+    }
+    pub fn from_line(v: &str) -> Option<Self> {
+        let n: Vec<f64> = v.split(',').filter_map(|s| s.trim().parse().ok()).collect();
+        if n.len() < 16 {
+            return None;
+        }
+        Some(PaintDab {
+            kind: n[0] as u8,
+            gen: n[1] as u32,
+            node: n[2] as u32,
+            t: n[3] as f32,
+            dir: vec3(n[4] as f32, n[5] as f32, n[6] as f32),
+            radius: n[7] as f32,
+            shape: n[8] as u8,
+            strength: n[9] as f32,
+            material: n[10] as usize,
+            mesh: n[11] as usize,
+            scale: n[12] as f32,
+            spin: n[13] as f32,
+            upright: n[14] > 0.5,
+            seed: n[15] as u32,
+            // (dabs saved before picture 119 sit on the first layer)
+            layer: n.get(16).map_or(0, |v| *v as u32),
+            color: if n.len() >= 20 { [n[17] as f32, n[18] as f32, n[19] as f32] } else { [1.0; 3] },
+            opacity: n.get(20).map_or(1.0, |v| *v as f32),
+            hardness: n.get(21).map_or(0.6, |v| *v as f32),
+            alpha: n.get(22).map_or(0, |v| *v as u8),
+            ao_mask: n.get(23).map_or(0.0, |v| *v as f32),
+            ao_source: n.get(24).map_or(0, |v| *v as u8),
+        })
+    }
 }
 
 /// A Materials entry that takes its parent branch's material (the original's "Inherited").
@@ -376,6 +513,8 @@ impl Params {
             variances: std::collections::BTreeMap::new(),
             contents: vec![],
             source: String::new(),
+            paint: vec![],
+            paint_layers: vec![],
         };
         match kind {
             Kind::Tree => {
@@ -548,6 +687,8 @@ pub struct Material {
     pub grad_flip: bool,
     /// Where along the branch base and tip meet half way (picture 77; 0.5 the middle).
     pub grad_mid: f32,
+    /// Picture 121: shown in Paint mode's Material palette (Settings > Main > Paintable).
+    pub paintable: bool,
 }
 
 impl Material {
@@ -603,6 +744,8 @@ impl Material {
             grad_color: [0.35, 0.25, 0.15],
             grad_flip: false,
             grad_mid: 0.5,
+            // picture 122: off until the person ticks it
+            paintable: false,
         }
     }
     pub fn bark() -> Self {

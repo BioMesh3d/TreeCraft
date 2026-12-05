@@ -326,3 +326,60 @@ winprops.rs pane_input: active pane keeps the release frame; viewport_pick runs 
   - gen.rs: LeafFrame now has theta and bdir (instead of curl and side), with arc, spine_at and dir_at; there are leaf_bend, leaf_arc and a leaf_bend_tests unit test. bend_profile was removed. The make_leaf loop carries points on the arc and turns them, and reach/width come from the unbent mesh.
   - editmodes.rs: draw_bend_widget (Freehand's look) is drawn for the leaf. Drag 7 aims the band (screen_to_plane) and writes Node:Bend angle/dir. ray_triangle plus the leaf triangle pass in node_under. pick_test adds a triangle-centre click test.
   - Not done with a real mouse: dragging the controller; how it feels.
+- Picture 118 (attachment picture-117.png, a first version the person will iterate on):
+  - model.rs: PaintDab (to_line / from_line) and Params::paint; treefile writes and reads paint=.
+  - gen.rs: paint_anchor and apply_paint (called at the end of generate).
+  - paint.rs: PaintUi (App.paint), paint_input (editmodes edit_mode 3 arm), paint_dab, draw_paint_cursor (in draw_edit_overlay), paint_rows (props panel when edit_mode == 3) and the paint_test hook.
+  - editmodes.rs: view_matrix, to_screen and node_under are now pub(crate).
+  - props.rs: the mode button "Paint" (k 3 means edit_mode 3); export_tab is reached from File "Export..." (id 15) and has a "< Back" row.
+  - appmenu: Remove unused assets marks and renumbers the materials painted with.
+  - Ideas not done yet: soft brush falloff (dabs are hard-edged copies of triangles); painting decals with transparency; brush pressure; per-dab undo inside a stroke (Ctrl+Z takes back the whole idle-to-idle change); painting onto painted meshes.
+- Picture 119 (attachment picture-118.png):
+  - Changes by file:
+    - model.rs: PaintDab gained layer, color and opacity (from_line defaults for old files). New PaintLayer and BLEND_MODES; Params::paint_layers is saved as paintlayer=.
+    - gen.rs: apply_paint was rewritten; new paint_layer, blend_rgb, PaintOut and PaintPart; TreeGeo::paint_parts.
+    - render.rs: make_paint_material(blend) wraps FS (main renamed main0, gl_FragColor becomes PF) with Opacity and PaintBlend uniforms; draw_paint_parts; GpuTree::paint.
+    - app.rs: gm_paint per blend mode; textures set on gpu.paint; draw_paint_parts after draw_gpu.
+    - paint.rs: tabs, the Erase switch, mesh_own / mesh_brush_material, the vertex-colour brush, ensure_layers and layer_rows.
+  - Not done yet:
+    - Export doesn't include paint_parts (blended layers); opaque paint and vertex colours do export.
+    - Container-grown trees don't keep paint_parts.
+    - Overlay blend can't be done with fixed blending, so it's left out.
+    - Layer opacity doesn't affect painted meshes on a Normal 100% layer (by design).
+  - Not tried with a real mouse: drag feel, drag-off-tree orbit under the Maya and Max control schemes (those need Alt anyway).
+- Picture 120 (attachment picture-119.png):
+  - Changes by file:
+    - gen.rs: material dabs are decals (tri_dist0, vmid, decal_tris); PaintOut is keyed by (layer, material, decal or mesh, hardness, flow, coverage); PaintPart has decal, hardness, flow, coverage and tint; TreeGeo::vc_orig.
+    - render.rs: the paint FS reads pcol instead of the varying color, has Decal/Hardness/Flow/Coverage/PaintTint uniforms, GpuPaint, and upload_vc(geo, vertex_paint).
+    - app.rs: gpu_vc and a re-upload when show_vertex_paint() changes; light.mode becomes 30 in the Vertex Colors tab; paint parts are skipped in modes 30-34.
+    - paint.rs: mat_hardness, mat_flow and show_vertex_paint.
+  - Watch:
+    - Each dab costs several hundred small triangles on a thick trunk, so long strokes add up. Possible fixes: dab spacing, or merging dabs into one paint texture later.
+    - Paint covers the node's surface on every side within the brush sphere, so a thin branch gets painted all round.
+    - Paint stays on the node it started on (it doesn't flow onto the next branch).
+  - Not tried with a real mouse yet.
+- Picture 121 (attachment picture-120.png):
+  - Changes by file:
+    - paint.rs: ALPHAS, alpha_value (noise helpers hash2, vnoise2, fbm, worley, sstep), alpha_texture and alpha_thumb, brush_alpha_at, alpha_grid, PaintUi alpha/ao_mask/pivot, the Paintable filter, and the "Export painted parts..." button.
+    - gen.rs: decal frame (ax, ay along the surface turned by the seed; o out); PaintPart alpha, ao_mask and base_material; soups split by surface material.
+    - render.rs: BrushAlpha and BaseAO textures; AOMask and BaseIsAO uniforms; white_tex; Cam::orbit_about.
+    - app.rs: orbit uses paint.pivot in edit mode 3.
+    - model.rs: Material::paintable, PaintDab alpha and ao_mask.
+    - matpanel: Paintable checkbox (Main box; the Make New Set button moved to y+60, height 22).
+    - export.rs: ExportOpts::paint with PAINT_CHOICES, Group::col, OBJ vertex colours, FBX LayerElementColor.
+  - Ideas not done yet:
+    - Bake the paint into a texture (needs a fresh UV unwrap).
+    - Bake the AO mask and splatter holes into the export.
+    - User-loaded alpha pictures.
+- Picture 122 (attachment picture-121.png):
+  - Changes by file:
+    - gen.rs: the decal loop skips triangles facing away from o; PaintPart::ao_source; Key has 10 fields.
+    - model.rs: PaintDab::ao_source (field 25), AO_SOURCES, Material::paintable default false.
+    - render.rs: AO texture picked by ao_source.
+    - paint.rs: AO from combo, brush-tip alpha preview in draw_paint_cursor, lit selected alpha tile; the test ticks Paintable on its materials.
+  - Uncertain: what the person saw as "see-through" might also have been the AO mask putting moss only in crevices. The far-side paint is gone either way. Ask if it still looks wrong.
+- Picture 123 (attachment picture-122.png): see-through paint, the real cause.
+  - miniquad disables the depth test when depth_write is false. render.rs make_paint_material now uses depth_write true and a VS copy with `gl_Position.z -= 0.00001 * gl_Position.w`.
+  - TRAP for any new pipeline: depth_write false means no depth test at all in this miniquad. Overdraw relies on that (Always).
+  - Test hook TM_PAINTBACK=0/1 (inside TM_PAINTTEST frame 40): clears paint, paints one dab mid-trunk, views the front (0) or the back (1).
+  - Build note: the person's TreeCraft.exe was running, so it was renamed to target\debug\TreeCraft.running-<stamp>.exe (not closed).

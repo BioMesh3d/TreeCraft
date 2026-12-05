@@ -68,6 +68,20 @@ impl Cam {
             self.view = 0; // leaves the named view; projection kept
         }
     }
+    /// Turn the view around `p` (picture 121: Paint mode turns around the last painted spot):
+    /// the whole camera turns about it, so `p` stays where it is on the screen.
+    pub fn orbit_about(&mut self, dx: f32, dy: f32, p: Vec3) {
+        let basis = |c: &Cam| {
+            let f = c.dir();
+            let r = Vec3::Y.cross(f).normalize_or(Vec3::X);
+            Mat3::from_cols(r, f.cross(r), f)
+        };
+        let b0 = basis(self);
+        self.orbit(dx, dy);
+        let b1 = basis(self);
+        let rot = b1 * b0.transpose();
+        self.target = p + rot * (self.target - p);
+    }
     pub fn pan(&mut self, dx: f32, dy: f32, vp_h: f32) {
         let d = self.dir();
         let right = Vec3::Y.cross(d).normalize_or_zero();
@@ -655,6 +669,160 @@ pub fn draw_disc(radius: f32, y: f32, fill: Color, ring: Color, ring_w: f32) {
     draw_mesh(&Mesh { vertices: v, indices: idx, texture: None });
 }
 
+/// Paint layers (picture 119): the tree's own shader, its colour then mixed onto what's drawn by
+/// the layer's blend mode (model::BLEND_MODES) at the layer's opacity. Depth is tested but not
+/// written, so paint never hides paint on the same layer.
+pub fn make_paint_material(blend: u8) -> Result<macroquad::material::Material, String> {
+    // (picture 120: the tree shader's own code reads `pcol` for the vertex colour, so brush paint
+    // can use the real vertex colour to carry where each corner lies in its brush)
+    let body = FS
+        .replace("varying lowp vec4 color;", "varying lowp vec4 color;\nvec4 pcol;")
+        .replace("color.rgb", "pcol.rgb")
+        .replace("color.a", "pcol.a")
+        .replace("void main() {", "vec4 PF;\nvoid main0() {")
+        .replace("gl_FragColor =", "PF =");
+    let fs = format!(
+        r#"{}
+uniform float Opacity;
+uniform float PaintBlend;
+uniform float Decal;
+uniform float Hardness;
+uniform float Flow;
+uniform float Coverage;
+uniform vec3 PaintTint;
+uniform float AOMask;
+uniform float BaseIsAO;
+uniform sampler2D BrushAlpha;
+uniform sampler2D BaseAO;
+void main() {{
+    float a = 1.0;
+    if (Decal > 0.5) {{
+        // where this pixel lies in its dab's brush: across its face (x, y) and out of the
+        // surface (z), the edge at 1
+        vec3 d = color.rgb * 4.0 - 2.0;
+        float r = length(d);
+        a = 1.0 - smoothstep(min(Hardness, 0.99), 1.0, r);
+        // picture 121: the brush alpha, laid across the brush's face
+        a *= texture2D(BrushAlpha, clamp(d.xy * 0.5 + 0.5, 0.0, 1.0)).r;
+        // and the AO mask: more paint in the surface's deep (dark) parts, or on its raised ones
+        if (abs(AOMask) > 0.001) {{
+            float lum = dot(texture2D(BaseAO, uv).rgb, vec3(0.3333));
+            float occ = BaseIsAO > 0.5 ? lum : clamp(lum * 1.8, 0.0, 1.0);
+            float w = AOMask > 0.0 ? 1.0 - occ : occ;
+            a *= mix(1.0, smoothstep(0.3, 0.7, w), abs(AOMask));
+        }}
+        if (Coverage < 0.999) a *= step(vnoise(d * 5.0 + wp * 2.0), Coverage);
+        a *= Flow;
+        if (a < 0.004) discard;
+        pcol = vec4(PaintTint, 1.0);
+    }} else {{
+        pcol = color;
+    }}
+    PF = vec4(0.0, 0.0, 0.0, 1.0);
+    main0();
+    vec3 c = PF.rgb;
+    float o = Opacity * a;
+    if (PaintBlend < 0.5) gl_FragColor = vec4(c, o);
+    else if (PaintBlend < 1.5) gl_FragColor = vec4(mix(vec3(1.0), c, o), 1.0);
+    else gl_FragColor = vec4(c * o, 1.0);
+}}
+"#,
+        body
+    );
+    let fs: &'static str = Box::leak(fs.into_boxed_str());
+    let mut uniforms: Vec<UniformDesc> = [
+        "Tint", "LightDir", "CamPos", "Cutoff", "Gloss", "Specular", "Metallic", "SubColor", "AOAmount", "TwoSided", "Bump", "Unlit", "HasNormalMap", "HasRoughMap", "Shading", "SelColor", "Mode", "Season", "IsLeaf",
+        "OneSided", "Overdraw", "Time", "Wind", "WindDir", "SunColor", "AmbSky", "AmbHorizon", "AmbGround", "AOParams", "Wrap", "FlipBack", "GradOn",
+    ]
+    .iter()
+    .map(|n| {
+        let t = match *n {
+            "Tint" | "SubColor" | "SelColor" | "AOParams" => UniformType::Float4,
+            "LightDir" | "CamPos" | "SunColor" | "AmbSky" | "AmbHorizon" | "AmbGround" => UniformType::Float3,
+            "WindDir" => UniformType::Float2,
+            _ => UniformType::Float1,
+        };
+        UniformDesc::new(n, t)
+    })
+    .collect();
+    for n in ["Opacity", "PaintBlend", "Decal", "Hardness", "Flow", "Coverage", "AOMask", "BaseIsAO"] {
+        uniforms.push(UniformDesc::new(n, UniformType::Float1));
+    }
+    uniforms.push(UniformDesc::new("PaintTint", UniformType::Float3));
+    let one = BlendFactor::One;
+    let state = match blend {
+        1 => BlendState::new(Equation::Add, BlendFactor::Value(BlendValue::DestinationColor), BlendFactor::Zero),
+        2 => BlendState::new(Equation::Add, one, BlendFactor::OneMinusValue(BlendValue::SourceColor)),
+        3 => BlendState::new(Equation::Add, one, one),
+        4 => BlendState::new(Equation::ReverseSubtract, one, one),
+        _ => BlendState::new(Equation::Add, BlendFactor::Value(BlendValue::SourceAlpha), BlendFactor::OneMinusValue(BlendValue::SourceAlpha)),
+    };
+    // picture 123: miniquad turns the depth test off altogether for a pipeline that doesn't write
+    // depth, so paint showed through the trunk and the branches in front of it. It writes depth
+    // now (the test stays on), and is nudged a hair toward the camera so it still wins over the
+    // bark it lies on, and every later dab over the earlier ones at the same depth.
+    let vs = VS.replace("gl_Position = Projection * w;", "gl_Position = Projection * w;\n    gl_Position.z -= 0.00001 * gl_Position.w;");
+    let vs: &'static str = Box::leak(vs.into_boxed_str());
+    load_material(
+        ShaderSource::Glsl { vertex: vs, fragment: fs },
+        MaterialParams {
+            pipeline_params: PipelineParams { depth_test: Comparison::LessOrEqual, depth_write: true, color_blend: Some(state), ..Default::default() },
+            uniforms,
+            textures: vec!["NormalMap".to_string(), "RoughMap".to_string(), "MatCap".to_string(), "BrushAlpha".to_string(), "BaseAO".to_string()],
+        },
+    )
+    .map_err(|e| format!("{:?}", e))
+}
+
+thread_local! {
+    static WHITE_TEX: std::cell::RefCell<Option<Texture2D>> = const { std::cell::RefCell::new(None) };
+}
+
+/// A 1×1 white picture.
+pub fn white_tex() -> Texture2D {
+    WHITE_TEX.with(|c| {
+        let mut b = c.borrow_mut();
+        if b.is_none() {
+            *b = Some(Texture2D::from_rgba8(1, 1, &[255, 255, 255, 255]));
+        }
+        b.clone().unwrap()
+    })
+}
+
+/// Draw the paint layers' parts (picture 119) after the tree, in layer order.
+pub fn draw_paint_parts(gpu: &GpuTree, mats: &[Material], pms: &[macroquad::material::Material], light: &Lighting, cam_pos: Vec3) {
+    for p in &gpu.paint {
+        let Some(gm) = pms.get(p.blend as usize).or_else(|| pms.first()) else { return };
+        gl_use_material(gm);
+        let mut fallback = Material::new("?", 0);
+        fallback.color = [0.62, 0.62, 0.62];
+        let m = mats.get(p.material).unwrap_or(&fallback);
+        apply_material(gm, m, light, cam_pos);
+        gm.set_uniform("Opacity", p.opacity);
+        gm.set_uniform("PaintBlend", p.blend as f32);
+        gm.set_uniform("Decal", if p.decal { 1.0f32 } else { 0.0 });
+        gm.set_uniform("Hardness", p.hardness);
+        gm.set_uniform("Flow", p.flow);
+        gm.set_uniform("Coverage", p.coverage);
+        gm.set_uniform("PaintTint", vec3(p.tint[0], p.tint[1], p.tint[2]));
+        // picture 121: the brush alpha, and the painted surface's AO map (else its Color picture)
+        gm.set_texture("BrushAlpha", crate::paint::alpha_texture(p.alpha as usize));
+        // picture 122: the material's own AO map (no AO effect without one), or AO worked out
+        // from the surface's Color picture
+        let base = mats.get(p.base_material);
+        let read = if p.ao_source == 1 { base.and_then(|b| b.slots.get(8)).filter(|s| s.enabled).and_then(|s| s.tex.clone()) } else { base.and_then(|b| b.tex.clone()) };
+        gm.set_uniform("BaseIsAO", if p.ao_source == 1 { 1.0f32 } else { 0.0 });
+        // (a surface with no picture at all has no deep or raised parts to follow)
+        gm.set_uniform("AOMask", if p.decal && read.is_some() { p.ao_mask } else { 0.0 });
+        gm.set_texture("BaseAO", read.unwrap_or_else(white_tex));
+        for mesh in &p.meshes {
+            draw_mesh(mesh);
+        }
+        unsafe { get_internal_gl() }.flush();
+    }
+    gl_use_default_material();
+}
+
 /// The same shader drawing every layer additively without depth (Render > Other > Overdraw):
 /// places drawn over many times turn bright.
 pub fn make_overdraw_material() -> Result<macroquad::material::Material, String> {
@@ -916,29 +1084,72 @@ fn flat_normal() -> Texture2D {
 /// GPU-ready meshes per material, rebuilt whenever the tree changes.
 pub struct GpuTree {
     pub parts: Vec<(usize, Vec<Mesh>)>,
+    /// Paint drawn over the tree (pictures 119-120).
+    pub paint: Vec<GpuPaint>,
+}
+
+pub struct GpuPaint {
+    pub material: usize,
+    pub blend: u8,
+    pub opacity: f32,
+    pub decal: bool,
+    pub hardness: f32,
+    pub flow: f32,
+    pub coverage: f32,
+    pub tint: [f32; 3],
+    pub alpha: u8,
+    pub ao_mask: f32,
+    pub base_material: usize,
+    pub ao_source: u8,
+    pub meshes: Vec<Mesh>,
+}
+
+/// A material's pieces as meshes; `orig` (picture 120) puts back vertex colours that vertex
+/// paint replaced: (chunk, vertex, colour).
+fn upload_mat(mg: &crate::gen::MatGeo, orig: &[(usize, usize, [u8; 4])]) -> Vec<Mesh> {
+    let mut meshes = vec![];
+    for (ci, c) in mg.chunks.iter().enumerate().filter(|(_, c)| !c.i.is_empty()) {
+        let mut v = c.v.clone();
+        for (oc, vi, col) in orig {
+            if *oc == ci {
+                if let Some(x) = v.get_mut(*vi) {
+                    x.color = *col;
+                }
+            }
+        }
+        if c.i.len() <= crate::gen::CHUNK_INDICES {
+            meshes.push(Mesh { vertices: v, indices: c.i.clone(), texture: None });
+        } else {
+            for part in c.i.chunks(crate::gen::CHUNK_INDICES / 3 * 3) {
+                meshes.push(Mesh { vertices: v.clone(), indices: part.to_vec(), texture: None });
+            }
+        }
+    }
+    meshes
 }
 
 pub fn upload(geo: &TreeGeo) -> GpuTree {
+    upload_vc(geo, true)
+}
+
+/// The tree for drawing; `vertex_paint` false (picture 120) shows it without its vertex-colour
+/// paint, as the viewport does outside Vertex Colors painting and the Vertex Colors render modes.
+pub fn upload_vc(geo: &TreeGeo, vertex_paint: bool) -> GpuTree {
     let mut parts = vec![];
     let mut keys: Vec<usize> = geo.mats.keys().cloned().collect();
     keys.sort();
     for k in keys {
-        let mg = &geo.mats[&k];
         // (picture 93: a piece never holds more triangle corners than one draw takes; should one
         // ever, its triangles are split over several draws instead of being cut off)
-        let mut meshes = vec![];
-        for c in mg.chunks.iter().filter(|c| !c.i.is_empty()) {
-            if c.i.len() <= crate::gen::CHUNK_INDICES {
-                meshes.push(Mesh { vertices: c.v.clone(), indices: c.i.clone(), texture: None });
-            } else {
-                for part in c.i.chunks(crate::gen::CHUNK_INDICES / 3 * 3) {
-                    meshes.push(Mesh { vertices: c.v.clone(), indices: part.to_vec(), texture: None });
-                }
-            }
-        }
-        parts.push((k, meshes));
+        let orig: Vec<(usize, usize, [u8; 4])> = if vertex_paint { vec![] } else { geo.vc_orig.iter().filter(|o| o.0 == k).map(|o| (o.1, o.2, o.3)).collect() };
+        parts.push((k, upload_mat(&geo.mats[&k], &orig)));
     }
-    GpuTree { parts }
+    let paint = geo
+        .paint_parts
+        .iter()
+        .map(|p| GpuPaint { material: p.material, blend: p.blend, opacity: p.opacity, decal: p.decal, hardness: p.hardness, flow: p.flow, coverage: p.coverage, tint: p.tint, alpha: p.alpha, ao_mask: p.ao_mask, base_material: p.base_material, ao_source: p.ao_source, meshes: upload_mat(&p.geo, &[]) })
+        .collect();
+    GpuTree { parts, paint }
 }
 
 pub fn draw_tree(gpu: &GpuTree, mats: &[Material], gm: &macroquad::material::Material, light: &Lighting, cam_pos: Vec3) {

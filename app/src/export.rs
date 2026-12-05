@@ -31,11 +31,15 @@ pub struct ExportOpts {
     pub copy_textures: bool,
     pub axis: usize,
     pub selected_only: bool,
+    /// Picture 121: PAINT_CHOICES - the painted parts with the tree, left out, or on their own.
+    pub paint: usize,
 }
+
+pub const PAINT_CHOICES: [&str; 3] = ["With the tree", "Leave out", "Only the painted parts"];
 
 impl Default for ExportOpts {
     fn default() -> Self {
-        ExportOpts { file_type: 0, group_by: 1, geometry: true, spines: false, unit: 0, scale: 1.0, swap_yz: false, flip: [false; 3], flip_v: false, copy_textures: true, axis: 0, selected_only: false }
+        ExportOpts { file_type: 0, group_by: 1, geometry: true, spines: false, unit: 0, scale: 1.0, swap_yz: false, flip: [false; 3], flip_v: false, copy_textures: true, axis: 0, selected_only: false, paint: 0 }
     }
 }
 
@@ -52,6 +56,9 @@ pub struct Group {
     pub lines: Vec<Vec<Vec3>>,
     /// PivotPainter2's UV set (channel 2): each vertex at its element's pixel; empty when off.
     pub uv2: Vec<Vec2>,
+    /// Picture 121: vertex colours (RGBA); painted parts carry their brush's strength in alpha
+    /// (and as grey), so a game engine can blend the paint over the bark. Empty when none.
+    pub col: Vec<[f32; 4]>,
 }
 
 fn names(v: &[&str]) -> Vec<String> {
@@ -96,6 +103,10 @@ pub fn export_rows(r: &mut Rows, app: &mut App) {
     }
     if r.group("Textures") {
         r.b("ex.copy", "Copy textures beside the file", &mut o.copy_textures);
+    }
+    if r.group("Paint") {
+        r.combo("ex.paint", "Painted parts", &names(&PAINT_CHOICES), &mut o.paint);
+        r.note("Painted material: its own meshes, brush strength in the vertex colours' alpha.");
     }
     if o.file_type == 0 && r.group("Format-specific") {
         r.combo("ex.axis", "Axis", &names(&AXES), &mut o.axis);
@@ -160,6 +171,7 @@ impl App {
             tris: geom.idx.chunks(3).map(|t| [t[0], t[1], t[2]]).collect(),
             lines: vec![],
             uv2: vec![],
+            col: vec![],
         };
         self.write_groups(path, &[g], file_type, false, true)
     }
@@ -304,9 +316,9 @@ impl App {
             mats.sort_by_key(|(k, _)| **k);
             let multi = mats.len() > 1;
             let first = out.len();
-            if o.geometry {
+            if o.geometry && o.paint != 2 {
                 for (mi, mg) in mats {
-                    let mut g = Group { name: if multi && o.group_by != 1 { format!("{}_{}", name, self.materials.get(*mi).map(|m| m.name.as_str()).unwrap_or("Default")) } else if o.group_by == 1 { self.materials.get(*mi).map(|m| m.name.clone()).unwrap_or_else(|| "Default".into()) } else { name.clone() }, material: *mi, parent: None, pos: vec![], nrm: vec![], uv: vec![], tris: vec![], lines: vec![], uv2: vec![] };
+                    let mut g = Group { name: if multi && o.group_by != 1 { format!("{}_{}", name, self.materials.get(*mi).map(|m| m.name.as_str()).unwrap_or("Default")) } else if o.group_by == 1 { self.materials.get(*mi).map(|m| m.name.clone()).unwrap_or_else(|| "Default".into()) } else { name.clone() }, material: *mi, parent: None, pos: vec![], nrm: vec![], uv: vec![], tris: vec![], lines: vec![], uv2: vec![], col: vec![] };
                     for (ci, ch) in mg.chunks.iter().enumerate() {
                         let base = g.pos.len() as u32;
                         // PivotPainter2: this chunk's element ranges
@@ -332,10 +344,42 @@ impl App {
                     }
                 }
             }
+            // picture 121: the painted parts, each its own mesh in its paint material, the brush's
+            // strength in the vertex colours (splatter holes and the AO mask are left to the engine)
+            if o.geometry && o.paint != 1 {
+                for (pi, part) in geo.paint_parts.iter().enumerate() {
+                    let mname = self.materials.get(part.material).map(|m| m.name.clone()).unwrap_or_else(|| "Default".into());
+                    let mut g = Group { name: format!("{}_Paint{}_{}", name, pi + 1, mname), material: part.material, parent: None, pos: vec![], nrm: vec![], uv: vec![], tris: vec![], lines: vec![], uv2: vec![], col: vec![] };
+                    for ch in &part.geo.chunks {
+                        let base = g.pos.len() as u32;
+                        for v in &ch.v {
+                            g.pos.push(tf.p(v.position));
+                            g.nrm.push(tf.n(vec3(v.normal.x, v.normal.y, v.normal.z)));
+                            g.uv.push(if o.flip_v { vec2(v.uv.x, 1.0 - v.uv.y) } else { v.uv });
+                            if part.decal {
+                                let d = vec3(v.color[0] as f32, v.color[1] as f32, v.color[2] as f32) / 255.0 * 4.0 - Vec3::splat(2.0);
+                                let a = crate::paint::brush_alpha_at(part.alpha as usize, part.hardness, d) * part.flow * part.opacity;
+                                g.col.push([a, a, a, a]);
+                            } else {
+                                g.col.push([v.color[0] as f32 / 255.0, v.color[1] as f32 / 255.0, v.color[2] as f32 / 255.0, part.opacity]);
+                            }
+                        }
+                        for t in ch.i.chunks(3) {
+                            if t.len() == 3 {
+                                let tri = [base + t[0] as u32, base + t[1] as u32, base + t[2] as u32];
+                                g.tris.push(if tf.mirror { [tri[0], tri[2], tri[1]] } else { tri });
+                            }
+                        }
+                    }
+                    if !g.tris.is_empty() {
+                        out.push(g);
+                    }
+                }
+            }
             if o.spines && o.file_type != 0 {
                 let lines: Vec<Vec<Vec3>> = geo.hits.iter().filter(|h| set.contains(&h.0) && h.2.len() > 1).map(|h| h.2.iter().map(|p| tf.p(*p)).collect()).collect();
                 if !lines.is_empty() {
-                    out.push(Group { name: format!("{}_spines", name), material: usize::MAX, parent: None, pos: vec![], nrm: vec![], uv: vec![], tris: vec![], lines, uv2: vec![] });
+                    out.push(Group { name: format!("{}_spines", name), material: usize::MAX, parent: None, pos: vec![], nrm: vec![], uv: vec![], tris: vec![], lines, uv2: vec![], col: vec![] });
                 }
             }
             if let Some(id) = gen_id {
@@ -422,8 +466,16 @@ pub fn obj_text(groups: &[Group], mats: &[(usize, String, [f32; 3], Option<Strin
         let _ = writeln!(s, "o {}", clean(&g.name));
         if !g.tris.is_empty() {
             let _ = writeln!(s, "usemtl {}", mat_name(mats, g.material));
-            for p in &g.pos {
-                let _ = writeln!(s, "v {} {} {}", p.x, p.y, p.z);
+            // (picture 121: painted parts add their colour, the brush's strength, after each
+            // point - the "v x y z r g b" form Blender, ZBrush and MeshLab read)
+            let has_col = g.col.len() == g.pos.len();
+            for (k, p) in g.pos.iter().enumerate() {
+                if has_col {
+                    let c = g.col[k];
+                    let _ = writeln!(s, "v {} {} {} {} {} {}", p.x, p.y, p.z, c[0], c[1], c[2]);
+                } else {
+                    let _ = writeln!(s, "v {} {} {}", p.x, p.y, p.z);
+                }
             }
             for t in &g.uv {
                 let _ = writeln!(s, "vt {} {}", t.x, 1.0 - t.y);
@@ -731,6 +783,17 @@ pub fn fbx_binary(groups: &[Group], mats: &[(usize, String, [f32; 3], Option<Str
                 vec![n("Version", vec![P::I32(101)]), n("Name", vec![s("PivotPainter")]), n("MappingInformationType", vec![s("ByPolygonVertex")]), n("ReferenceInformationType", vec![s("IndexToDirect")]), n("UV", vec![P::ArrF64(uv2)]), n("UVIndex", vec![P::ArrI32(uvi)])],
             ));
         }
+        // picture 121: vertex colours (painted parts: the brush's strength, in alpha too)
+        let has_col = g.col.len() == g.pos.len() && !g.col.is_empty();
+        if has_col {
+            let cols: Vec<f64> = g.col.iter().flat_map(|c| [c[0] as f64, c[1] as f64, c[2] as f64, c[3] as f64]).collect();
+            let ci: Vec<i32> = g.tris.iter().flat_map(|t| [t[0] as i32, t[1] as i32, t[2] as i32]).collect();
+            geo_kids.push(nk(
+                "LayerElementColor",
+                vec![P::I32(0)],
+                vec![n("Version", vec![P::I32(101)]), n("Name", vec![s("PaintStrength")]), n("MappingInformationType", vec![s("ByPolygonVertex")]), n("ReferenceInformationType", vec![s("IndexToDirect")]), n("Colors", vec![P::ArrF64(cols)]), n("ColorIndex", vec![P::ArrI32(ci)])],
+            ));
+        }
         geo_kids.push(nk(
             "LayerElementMaterial",
             vec![P::I32(0)],
@@ -744,7 +807,10 @@ pub fn fbx_binary(groups: &[Group], mats: &[(usize, String, [f32; 3], Option<Str
                 nk("LayerElement", vec![], vec![n("Type", vec![s("LayerElementNormal")]), n("TypedIndex", vec![P::I32(0)])]),
                 nk("LayerElement", vec![], vec![n("Type", vec![s("LayerElementUV")]), n("TypedIndex", vec![P::I32(0)])]),
                 nk("LayerElement", vec![], vec![n("Type", vec![s("LayerElementMaterial")]), n("TypedIndex", vec![P::I32(0)])]),
-            ],
+            ]
+            .into_iter()
+            .chain(has_col.then(|| nk("LayerElement", vec![], vec![n("Type", vec![s("LayerElementColor")]), n("TypedIndex", vec![P::I32(0)])])))
+            .collect(),
         ));
         if has_uv2 {
             geo_kids.push(nk("Layer", vec![P::I32(1)], vec![n("Version", vec![P::I32(100)]), nk("LayerElement", vec![], vec![n("Type", vec![s("LayerElementUV")]), n("TypedIndex", vec![P::I32(1)])])]));
@@ -802,7 +868,7 @@ mod tests {
     use super::*;
 
     fn tri_group() -> Vec<Group> {
-        vec![Group { name: "Trunk".into(), material: 0, parent: None, pos: vec![Vec3::ZERO, Vec3::X, Vec3::Y], nrm: vec![Vec3::Z; 3], uv: vec![Vec2::ZERO, Vec2::X, Vec2::Y], tris: vec![[0, 1, 2]], lines: vec![], uv2: vec![] }]
+        vec![Group { name: "Trunk".into(), material: 0, parent: None, pos: vec![Vec3::ZERO, Vec3::X, Vec3::Y], nrm: vec![Vec3::Z; 3], uv: vec![Vec2::ZERO, Vec2::X, Vec2::Y], tris: vec![[0, 1, 2]], lines: vec![], uv2: vec![], col: vec![] }]
     }
 
     /// The binary FBX reads back as a well-formed node tree: every record's end offset lands on the

@@ -194,6 +194,10 @@ pub struct App {
     pub gm: Option<macroquad::material::Material>,
     /// The same shader drawn additively (Render > Other > Overdraw).
     pub gm_over: Option<macroquad::material::Material>,
+    /// Paint layers' shaders (picture 119), one per blend mode.
+    pub gm_paint: Vec<macroquad::material::Material>,
+    /// Whether the uploaded tree shows its vertex-colour paint (picture 120).
+    pub gpu_vc: bool,
     pub icons: Icons,
     pub viewport: Rect,
     pub regen_count: usize,
@@ -336,6 +340,8 @@ pub struct App {
     /// (picture 110).
     pub container_tabs: Vec<u32>,
     pub edit: Option<crate::containers::EditCtx>,
+    /// Paint mode's brush and palette (picture 118).
+    pub paint: crate::paint::PaintUi,
     /// The Preferences window's place and size once moved (picture 40), what's being dragged
     /// (1 the title bar, 2..5 a corner) and where the drag began.
     pub prefs_win: Option<Rect>,
@@ -574,6 +580,8 @@ impl App {
             status_t: 0.0,
             gm,
             gm_over: render::make_overdraw_material().map_err(|e| eprintln!("overdraw shader error: {}", e)).ok(),
+            gpu_vc: false,
+            gm_paint: (0..crate::model::BLEND_MODES.len() as u8).filter_map(|b| render::make_paint_material(b).map_err(|e| eprintln!("paint shader error: {}", e)).ok()).collect(),
             icons: Icons::load(),
             viewport: Rect::new(0.0, 0.0, 1.0, 1.0),
             regen_count: 0,
@@ -670,6 +678,7 @@ impl App {
             tabs: crate::scenetabs::Tabs::new(),
             container_tabs: vec![],
             edit: None,
+            paint: crate::paint::PaintUi::new(),
             prefs_win: None,
             prefs_win_drag: 0,
             prefs_win_grab: (Vec2::ZERO, Rect::new(0.0, 0.0, 0.0, 0.0)),
@@ -1150,7 +1159,8 @@ impl App {
         }
         self.per_node = geo.per_node.clone();
         self.bounds = (geo.bmin, geo.bmax);
-        self.gpu = Some(render::upload(&geo));
+        self.gpu_vc = self.show_vertex_paint();
+        self.gpu = Some(render::upload_vc(&geo, self.gpu_vc));
         self.dirty = false;
         self.regen_count += 1;
         // collection meshes are rebuilt from the generators that contribute to them; when one
@@ -1359,7 +1369,11 @@ impl App {
                     self.light.azimuth = (self.light.azimuth - d.x * 0.4 + 540.0).rem_euclid(360.0) - 180.0;
                     self.light.elevation = (self.light.elevation + d.y * 0.3).clamp(5.0, 90.0);
                 } else if held {
-                    self.cam.orbit(d.x * rs, d.y * rs);
+                    // picture 121: Paint mode turns around the last painted spot
+                    match self.paint.pivot.filter(|_| self.edit_mode == 3 && !self.cam.ortho) {
+                        Some(p) => self.cam.orbit_about(d.x * rs, d.y * rs, p),
+                        None => self.cam.orbit(d.x * rs, d.y * rs),
+                    }
                 } else {
                     self.vp_drag = VpDrag::None;
                 }
@@ -1516,6 +1530,15 @@ impl App {
         }
         self.light.sel_fill = fill;
         self.light.flip_back = self.prefs.flip_back;
+        // picture 120: vertex-colour paint shows only while painting vertex colours or in the
+        // Render > Vertex Colors modes
+        let want_vc = self.show_vertex_paint();
+        if want_vc != self.gpu_vc {
+            if let Some(g) = self.geo.as_ref() {
+                self.gpu = Some(render::upload_vc(g, want_vc));
+            }
+            self.gpu_vc = want_vc;
+        }
         let gm = if self.light.overdraw { self.gm_over.as_ref().or(self.gm.as_ref()) } else { self.gm.as_ref() };
         if let (Some(gpu), Some(gm)) = (&mut self.gpu, gm) {
             // the texel density view (picture 75): the checker on everything
@@ -1525,6 +1548,12 @@ impl App {
                 let tex = if checker.is_some() { checker.clone() } else { self.materials.get(*mi).and_then(|m| if self.prefs.textures { m.tex.clone() } else { None }) };
                 for mesh in meshes.iter_mut() {
                     // Preferences > Viewport > Texture mapping off, or no material: plain colour
+                    mesh.texture = tex.clone();
+                }
+            }
+            for p in &mut gpu.paint {
+                let tex = if checker.is_some() { checker.clone() } else { self.materials.get(p.material).and_then(|m| if self.prefs.textures { m.tex.clone() } else { None }) };
+                for mesh in p.meshes.iter_mut() {
                     mesh.texture = tex.clone();
                 }
             }
@@ -1581,7 +1610,16 @@ impl App {
                 if mode == MODE_WIRESHADED {
                     light.mode = 0.0;
                 }
+                // picture 120: painting vertex colours shows them (Render > Vertex Colors > Color)
+                if self.edit_mode == 3 && self.paint.brush == 2 && light.mode < 0.5 {
+                    light.mode = 30.0;
+                }
                 draw_gpu(gpu, &self.materials, gm, &light, self.cam.position());
+                // paint goes over it (pictures 119-120), but not over the vertex colour views
+                let vc_view = light.mode > 29.5 && light.mode < 34.5;
+                if !gpu.paint.is_empty() && !self.light.overdraw && !vc_view {
+                    render::draw_paint_parts(gpu, &self.materials, &self.gm_paint, &light, self.cam.position());
+                }
             }
             // Selection > Outline (picture 30): the selected generator's shape into a picture the
             // size of the viewport; draw_selection_outline rings it afterwards

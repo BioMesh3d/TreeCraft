@@ -322,7 +322,17 @@ impl App {
         ui.text("Season", sw.x - 48.0, y + 20.0, 12.0, C_TEXT_DIM);
         let m = &mut self.materials[c];
         color_field(ui, &mut self.color_edit, (1, 0), sw, &mut m.season_color);
-        let nb = Rect::new(x0 + 8.0, y + 50.0, gw - 16.0, 24.0);
+        // picture 121: whether Paint mode's Material palette offers it
+        let m = &mut self.materials[c];
+        ui.text("Paintable", x0 + 8.0, y + 40.0, 12.0, C_TEXT_DIM);
+        let pb = Rect::new(x0 + 72.0, y + 38.0, 16.0, 16.0);
+        if ui.checkbox("mat.paintable", pb, &mut m.paintable) {
+            self.dirty = true;
+        }
+        if ui.hover(pb) {
+            ui.tooltip = Some("Show this material in Paint mode's Material palette".into());
+        }
+        let nb = Rect::new(x0 + 8.0, y + 60.0, gw - 16.0, 22.0);
         if ui.button("mat.newset", nb, "Make New Set...") {
             // fn 0x14006d8c0 ("add material set"): a new default material named "<name> Set"
             // (made unique by fn 0x1400af740), marked as a set, whose one member is the current
