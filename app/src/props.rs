@@ -265,7 +265,7 @@ impl<'a> Rows<'a> {
                 focus = false;
             }
         }
-        draw_rectangle(r.x, r.y, r.w, r.h, C_FIELD);
+        draw_rectangle(r.x, r.y, r.w, r.h, if focus { C_FIELD } else { C_INPUT });
         if focus {
             draw_rectangle_lines(r.x, r.y, r.w, r.h, 1.0, C_ACCENT2);
             for ch in self.ui.inp.chars.clone() {
@@ -855,6 +855,40 @@ pub fn node_props(r: &mut Rows, n: &mut Node, on_ground: bool, mat_names: &[Stri
                     p.leaf_mesh = mi;
                     material_choice(r, "leaf_material", "Material", mat_names, &mut p.leaf_material);
                 }
+                // picture 126: the Mesh generator's Mesh group starts with the original's
+                // Material list (Material, Mesh, Weight); TreeCraft's Position follows
+                (Kind::Leaf, g) if g.starts_with("Mesh^") && crate::stpanel::is_mesh_gen(p) => {
+                    let material_tab = g == "Mesh^Material";
+                    r.subheading("Material");
+                    material_choice(r, "leaf_material", "Material", mat_names, &mut p.leaf_material);
+                    let mut names = mesh_names.to_vec();
+                    if let Some(f) = names.first_mut() {
+                        *f = "Cube (until a mesh is chosen)".into();
+                    }
+                    let mut mi = p.leaf_mesh.min(names.len().saturating_sub(1));
+                    r.combo("leaf_mesh", "Mesh", &names, &mut mi);
+                    if mi != p.leaf_mesh {
+                        // picture 127: the view goes to the new mesh once it's drawn
+                        p.extra.insert("Mesh:Frame".into(), 1.0);
+                    }
+                    p.leaf_mesh = mi;
+                    let mut w = p.extra.get("Mesh:Material:Weight").copied().unwrap_or(1.0) as f32;
+                    if r.f_faint("Mesh:Material:Weight", "Weight", &mut w, 0.0, 1.0, 2) {
+                        p.extra.insert("Mesh:Material:Weight".into(), w as f64);
+                    }
+                    if material_tab {
+                        return;
+                    }
+                    r.subheading("Position (TreeCraft)");
+                    for (k, label) in [("Mesh:X", "X"), ("Mesh:Y", "Y"), ("Mesh:Z", "Z")] {
+                        let mut v = p.extra.get(k).copied().unwrap_or(0.0) as f32;
+                        let before = v;
+                        r.f(k, label, &mut v, -100.0, 100.0, 2);
+                        if v != before {
+                            p.extra.insert(k.to_string(), v as f64);
+                        }
+                    }
+                }
                 (Kind::Leaf, "Local Orientation") => {
                     r.f("start_angle", "Angle from parent", &mut p.start_angle, 0.0, 1.0, 3);
                     r.f("angle_var", "Angle variance", &mut p.angle_var, 0.0, 0.5, 3);
@@ -944,12 +978,30 @@ pub fn node_props(r: &mut Rows, n: &mut Node, on_ground: bool, mat_names: &[Stri
                 r.f("leaf_size", "Size", &mut p.leaf_size, 0.0, 10.0, 2);
                 r.f("leaf_size_pct", "Size: + % of parent", &mut p.leaf_size_pct, 0.0, 0.5, 3);
                 r.f("leaf_size_var", "Size variance", &mut p.leaf_size_var, 0.0, 1.0, 2);
-                let mut mi = p.leaf_mesh.min(mesh_names.len().saturating_sub(1));
-                r.combo("leaf_mesh", "Mesh", mesh_names, &mut mi);
+                // picture 125: a placed mesh shows a cube until a mesh is chosen
+                let placed = crate::stpanel::is_mesh_gen(p);
+                let mut names = mesh_names.to_vec();
+                if placed {
+                    if let Some(f) = names.first_mut() {
+                        *f = "Cube (until a mesh is chosen)".into();
+                    }
+                }
+                let mut mi = p.leaf_mesh.min(names.len().saturating_sub(1));
+                r.combo("leaf_mesh", "Mesh", &names, &mut mi);
                 p.leaf_mesh = mi;
                 let mut ma = p.leaf_material.min(mat_names.len().saturating_sub(1));
                 r.combo("leaf_material", "Material", mat_names, &mut ma);
                 p.leaf_material = ma;
+                if placed {
+                    for (k, label) in [("Mesh:X", "Position X"), ("Mesh:Y", "Position Y"), ("Mesh:Z", "Position Z")] {
+                        let mut v = p.extra.get(k).copied().unwrap_or(0.0) as f32;
+                        let before = v;
+                        r.f(k, label, &mut v, -100.0, 100.0, 2);
+                        if v != before {
+                            p.extra.insert(k.to_string(), v as f64);
+                        }
+                    }
+                }
             }
             if r.group("Local Orientation") {
                 r.f("start_angle", "Angle from parent", &mut p.start_angle, 0.0, 1.0, 3);
@@ -1156,7 +1208,11 @@ pub fn draw_panel(app: &mut App, ui: &mut Ui, panel: Rect) {
         },
         Sel::Node(id) => match app.node(id) {
             // (picture 62: unhighlighted after one click on empty space, still editable)
-            Some(n) => (n.name.clone(), if app.sel_soft { format!("{}  -  not highlighted (click empty space again to deselect)", n.kind.type_label()) } else { n.kind.type_label().to_string() }),
+            Some(n) => {
+                // picture 126: a Photogrammetry Mesh generator says so
+                let what = if crate::stpanel::is_mesh_gen(&n.p) { "Mesh generator" } else { n.kind.type_label() };
+                (n.name.clone(), if app.sel_soft { format!("{}  -  not highlighted (click empty space again to deselect)", what) } else { what.to_string() })
+            }
             None => ("Nothing selected".into(), String::new()),
         },
         Sel::Material(i) => (app.materials.get(i).map(|m| m.name.clone()).unwrap_or_default(), "Material".into()),
@@ -1398,7 +1454,7 @@ pub fn draw_panel(app: &mut App, ui: &mut Ui, panel: Rect) {
                 let tab = if n.kind == Kind::Tree {
                     None
                 } else {
-                    let t = crate::stpanel::tab_bar(&mut rows, n.kind, if n.kind == Kind::Leaf { app.prop_tab_leaf } else { app.prop_tab });
+                    let t = crate::stpanel::tab_bar(&mut rows, n.kind, crate::stpanel::is_mesh_gen(&n.p), if n.kind == Kind::Leaf { app.prop_tab_leaf } else { app.prop_tab });
                     if n.kind == Kind::Leaf {
                         app.prop_tab_leaf = t;
                     } else {

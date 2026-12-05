@@ -487,6 +487,8 @@ pub struct App {
     pub mesh_rt: Option<RenderTarget>,
     mesh_preview_aspect: f32,
     pub show_alignment: bool,
+    /// The mesh preview shows its material's texture (picture 126).
+    pub mesh_show_texture: bool,
     graph_mouse_prev_mesh: Vec2,
     sphere: Vec<Mesh>,
     card: Vec<Mesh>,
@@ -770,6 +772,7 @@ impl App {
             mesh_rt: None,
             mesh_preview_aspect: 1.0,
             show_alignment: false,
+            mesh_show_texture: true,
             graph_mouse_prev_mesh: Vec2::ZERO,
             sphere: mk(render::sphere_mesh(1.0)),
             card: mk(render::card_mesh(1.0)),
@@ -1184,6 +1187,14 @@ impl App {
         }
         if changed && self.regen_count % 50 != 0 {
             self.dirty = true;
+        }
+        // picture 127: a Mesh generator whose mesh was just changed brings it into view
+        let mut frame = false;
+        for n in self.nodes.iter_mut() {
+            frame |= n.p.extra.remove("Mesh:Frame").is_some();
+        }
+        if frame {
+            self.frame_tree();
         }
     }
 
@@ -2751,7 +2762,7 @@ impl App {
     /// Make what a template holds: its generators (the first on the picked generator, or the Tree
     /// for trunks / the newest branch generator otherwise; "child" ones on the template's previous
     /// generator) with the template's values, and its scene objects.
-    fn build_template(&mut self, list: Vec<crate::templates::Make>) {
+    pub(crate) fn build_template(&mut self, list: Vec<crate::templates::Make>) {
         use crate::templates::Make;
         let sel_node = if let Sel::Node(id) = self.sel { Some(id) } else { None };
         let mut prev: Option<u32> = None;
@@ -2761,6 +2772,8 @@ impl App {
             match m {
                 Make::Gen(t) => {
                     let parent = match (t.child, prev) {
+                        // picture 125: a placed mesh stands in the world; it hangs off the Tree
+                        _ if t.placed => self.root_id(),
                         (true, Some(p)) => p,
                         _ => sel_node.filter(|&id| self.node(id).map(|n| n.kind != Kind::Leaf || t.kind == Kind::Leaf).unwrap_or(false)).unwrap_or_else(|| {
                             if t.kind == Kind::Trunk {
@@ -3244,6 +3257,34 @@ impl App {
                 if let Some(id) = id {
                     label_at.insert(*id, lr);
                 }
+            }
+        }
+        // picture 126: an empty graph (only the Tree) says where to start - an arrow pointing at
+        // the Tree and "Add to this generator to begin modeling" on a see-through light panel
+        if self.nodes.len() == 1 {
+            if let Some(t) = self.nodes.first() {
+                let nr = boxr(self.graph_to_screen(body, t.pos));
+                let from = label_at.get(&t.id).copied().unwrap_or(nr);
+                let (l1, l2) = ("Add to this generator", "to begin modeling");
+                let tw = ui.text_w(l1, fs).max(ui.text_w(l2, fs));
+                let aw = 22.0;
+                let bw = tw + aw + 26.0;
+                let bh = fs * 2.0 + 18.0;
+                let cy = nr.y + nr.h * 0.5;
+                let mut hb = Rect::new(from.x + from.w + 10.0, cy - bh * 0.5, bw, bh);
+                if hb.x + hb.w > body.x + body.w - 6.0 {
+                    hb.x = (body.x + body.w - 6.0 - hb.w).max(body.x + 4.0);
+                }
+                draw_rectangle(hb.x, hb.y, hb.w, hb.h, Color::new(0.78, 0.84, 0.94, 0.32));
+                let tc = Color::new(0.97, 0.98, 1.0, 0.95);
+                // the arrow, pointing back at the Tree
+                let ay = hb.y + hb.h * 0.5;
+                let (ax0, ax1) = (hb.x + 8.0, hb.x + 8.0 + aw);
+                draw_line(ax0 + 5.0, ay, ax1, ay, 1.6, tc);
+                draw_triangle(vec2(ax0, ay), vec2(ax0 + 7.0, ay - 4.5), vec2(ax0 + 7.0, ay + 4.5), tc);
+                ui.text(l1, ax1 + 8.0, hb.y + 7.0, fs, tc);
+                ui.text(l2, ax1 + 8.0, hb.y + 9.0 + fs, fs, tc);
+                ui.record("graph.empty_hint", hb);
             }
         }
         // renaming (picture 87): F2 on the picked generator or a double-click on one shows a box
@@ -3794,11 +3835,7 @@ impl App {
             GraphDrag::None => {}
         }
         self.graph_mouse = m;
-        if self.nodes.len() == 1 {
-            let t = "Use + Add (or right-click here) to grow a trunk from the Tree node";
-            let w = ui.text_w(t, 12.5);
-            ui.text(t, body.x + (body.w - w) * 0.5, body.y + 30.0, 12.5, C_TEXT_FAINT);
-        }
+        // (picture 126: an empty graph's hint now points at the Tree node itself)
         ui.set_clip(None);
         let hint = "Drag from a socket onto a node to link  •  right-click for the Add menu";
         ui.text_fit(hint, body.x + 8.0, body.y + body.h - 18.0, body.w - 16.0, 11.0, C_TEXT_FAINT);
@@ -3932,11 +3969,11 @@ impl App {
     /// "Custom" material preview: pick an OBJ and show the material on it. Returns false when
     /// nothing was loaded.
     pub fn load_custom_preview(&mut self) -> bool {
-        let f = match crate::prefs::file_dialog().add_filter("Wavefront OBJ", &["obj"]).pick_file() {
+        let f = match crate::meshimport::mesh_dialog().pick_file() {
             Some(f) => f.to_string_lossy().to_string(),
             None => return false,
         };
-        match meshio::load_obj(&f) {
+        match crate::meshimport::load_mesh(&f) {
             Ok(g) if !g.idx.is_empty() => {
                 self.custom_preview = render::geom_preview_mesh(&g).into_iter().map(|(a, b)| Mesh { vertices: a, indices: b, texture: None }).collect();
                 self.custom_preview_name = std::path::Path::new(&f).file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
@@ -4235,6 +4272,13 @@ impl App {
         if ui.hover(ar) {
             ui.tooltip = Some("Show the intended orientation: use Orient and Flip to match it.".into());
         }
+        // picture 126: the preview with or without its material's texture
+        let txr = Rect::new(x0 + 204.0, y, 80.0, 22.0);
+        ui.checkbox("mesh.texture", txr, &mut self.mesh_show_texture);
+        ui.text("Texture", txr.x + 20.0, y + 4.0, 12.0, C_TEXT);
+        if ui.hover(txr) {
+            ui.tooltip = Some("Show the material's texture on the preview (off: plain grey, lit)".into());
+        }
         let (nv, nf) = meshio::processed_geom(&self.meshes, cur, self.mesh_lod).map(|g| (g.pos.len(), g.tris())).unwrap_or((0, 0));
         // the original's label: "V:%1  F:%2", plus "  A:%1" when the mesh has anchors (fn 0x1406003e0)
         let anchors = if meshio::processed_geom(&self.meshes, cur, self.mesh_lod).is_some()
@@ -4388,12 +4432,13 @@ impl App {
     }
 
     fn pick_mesh_file() -> Option<String> {
-        crate::prefs::file_dialog().add_filter("Mesh (OBJ)", &["obj"]).pick_file().map(|p| p.to_string_lossy().to_string())
+        // picture 124: OBJ, FBX, glTF, Collada, PLY, STL and SpeedTree XML
+        crate::meshimport::mesh_dialog().pick_file().map(|p| p.to_string_lossy().to_string())
     }
 
     pub(crate) fn add_mesh_from_file(&mut self) {
         if let Some(f) = Self::pick_mesh_file() {
-            match meshio::load_obj(&f) {
+            match crate::meshimport::load_mesh(&f) {
                 Ok(g) => {
                     let name = std::path::Path::new(&f).file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or("Mesh".into());
                     let mut m = LeafMesh::card(&name);
@@ -4428,7 +4473,7 @@ impl App {
             Some(f) => f,
             None => return,
         };
-        match meshio::load_obj(&f) {
+        match crate::meshimport::load_mesh(&f) {
             Ok(g) => {
                 if self.meshes[cur].embedded {
                     // loading a file deletes the asset's embedded data (fn 0x1400805d0)
@@ -4454,7 +4499,7 @@ impl App {
                 let found = meshio::find_lod_files(&f);
                 let mut n = 0;
                 for (k, path) in found.iter().take(2).enumerate() {
-                    if let Ok(g) = meshio::load_obj(path) {
+                    if let Ok(g) = crate::meshimport::load_mesh(path) {
                         self.meshes[cur].lods[k + 1] = MeshLod { file: path.clone(), outline: vec![], geom: Some(g), ..Default::default() };
                         n += 1;
                     }
@@ -4470,7 +4515,7 @@ impl App {
             self.set_status("This level is a cutout; there is no file to reload");
             return;
         }
-        match meshio::load_obj(&file) {
+        match crate::meshimport::load_mesh(&file) {
             Ok(g) => {
                 self.meshes[cur].lods[l].geom = Some(g);
                 self.dirty = true;
@@ -4558,9 +4603,14 @@ impl App {
         set_camera(&c3);
         clear_background(Color::new(0.0, 0.0, 0.0, 0.0));
         if let Some(g) = &g {
+            // picture 126: no material (or the texture switched off) shows plain grey, lit
             let refm = self.meshes[cur].ref_material;
-            let fallback = Material::new("?", 0);
-            let mat = self.materials.get(refm).unwrap_or(&fallback);
+            let mut grey = Material::new("Grey", 0);
+            grey.color = [0.62, 0.62, 0.62];
+            grey.opacity_from_alpha = false;
+            grey.two_sided = true;
+            let chosen = self.materials.get(refm).filter(|_| self.mesh_show_texture);
+            let mat = chosen.unwrap_or(&grey);
             let verts: Vec<macroquad::models::Vertex> = g
                 .pos
                 .iter()
@@ -4573,17 +4623,17 @@ impl App {
                 })
                 .collect();
             // picture 97: 0 the plain texture, 1 Scribed (white with dark edges), 2 WireShaded
-            // (the texture with light wires), 3 Wireframe (wires only); the texture unlit, with no
-            // bumps or normal map
+            // (the texture with wires), 3 Wireframe (wires only); no bumps or normal map
+            // (picture 126: lit now, as the viewport lights it, so the mesh's shape reads)
             let view = self.mesh_view;
             let idx: Vec<u16> = g.idx.iter().map(|&i| i as u16).collect();
             if view != 3 {
                 gl_use_material(gm);
-                let light = Lighting { unlit: true, mode: if view == 1 { 1.0 } else { 0.0 }, wind: 0.0, season: -1.0, one_sided: false, ao_on: false, overdraw: false, ..self.light };
+                let light = Lighting { unlit: false, mode: if view == 1 { 1.0 } else { 0.0 }, wind: 0.0, season: -1.0, one_sided: false, ao_on: false, overdraw: false, checker: false, ..self.light };
                 render::apply_material(gm, mat, &light, cam.position());
                 gm.set_uniform("Bump", 0.0f32);
                 gm.set_uniform("HasNormalMap", 0.0f32);
-                draw_mesh(&Mesh { vertices: verts.clone(), indices: idx.clone(), texture: if view == 1 { None } else { mat.tex.clone() } });
+                draw_mesh(&Mesh { vertices: verts.clone(), indices: idx.clone(), texture: if view == 1 || chosen.is_none() { None } else { mat.tex.clone() } });
                 unsafe { get_internal_gl() }.flush();
                 gl_use_default_material();
             }
@@ -4591,10 +4641,11 @@ impl App {
                 // thick wires, as strips facing the camera (picture 97: thicker than before)
                 // (picture 98: thinner, in pixels of the preview's own picture; WireShaded and
                 // Wireframe a soft light grey rather than pure white)
+                // (picture 126: WireShaded and Wireframe black)
                 let (wc, wpx) = match view {
                     1 => (Color::new(0.05, 0.05, 0.06, 0.85), 1.6),
-                    2 => (Color::new(0.80, 0.82, 0.86, 0.95), 1.3),
-                    _ => (Color::new(0.80, 0.82, 0.86, 1.0), 1.3),
+                    2 => (Color::new(0.02, 0.02, 0.03, 0.9), 1.3),
+                    _ => (Color::new(0.02, 0.02, 0.03, 1.0), 1.3),
                 };
                 let px_world = 2.0 * (cam.fov.to_radians() * 0.5).tan() / ph as f32 * wpx;
                 let parts = vec![(0usize, vec![Mesh { vertices: verts, indices: idx, texture: None }])];

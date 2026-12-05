@@ -863,6 +863,20 @@ pub fn fbx_binary(groups: &[Group], mats: &[(usize, String, [f32; 3], Option<Str
     out
 }
 
+/// One triangle as TreeCraft's binary FBX (picture 124: the mesh importer's tests read it back).
+#[cfg(test)]
+pub fn test_triangle_fbx() -> Vec<u8> {
+    let g = vec![Group { name: "Tri".into(), material: 0, parent: None, pos: vec![Vec3::ZERO, Vec3::X, Vec3::Y], nrm: vec![Vec3::Z; 3], uv: vec![Vec2::ZERO, Vec2::X, Vec2::Y], tris: vec![[0, 1, 2]], lines: vec![], uv2: vec![], col: vec![] }];
+    fbx_binary(&g, &[(0, "M".into(), [1.0; 3], None)], false)
+}
+
+/// One triangle as TreeCraft's SpeedTree XML.
+#[cfg(test)]
+pub fn test_triangle_xml() -> String {
+    let g = vec![Group { name: "Tri".into(), material: 0, parent: None, pos: vec![Vec3::ZERO, Vec3::X, Vec3::Y], nrm: vec![Vec3::Z; 3], uv: vec![Vec2::ZERO, Vec2::X, Vec2::Y], tris: vec![[0, 1, 2]], lines: vec![], uv2: vec![], col: vec![] }];
+    xml_text(&g, &[(0, "M".into(), [1.0; 3], None)])
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

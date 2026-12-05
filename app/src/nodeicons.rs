@@ -27,6 +27,8 @@ pub enum NodeIcon {
     Lump,
     /// A spine-only generator: a dotted line on black.
     Spine,
+    /// Picture 126: a Photogrammetry Mesh generator - a tree stump.
+    Stump,
 }
 
 /// Picture 113: the icon a generator shows, by what it makes. Branches and trunks share the
@@ -39,6 +41,9 @@ pub fn icon_for(n: &crate::model::Node) -> NodeIcon {
     }
     if n.kind.makes_spines() && crate::gen::pex(&n.p, "Skin:Type", 0.0) as i32 == 3 {
         return NodeIcon::Spine;
+    }
+    if crate::stpanel::is_mesh_gen(&n.p) {
+        return NodeIcon::Stump;
     }
     // the name first (so older marks still read right), then the Add menu's mark
     let code = template_icon(&n.name).or_else(|| n.p.extra.get("Node:Icon").copied());
@@ -85,6 +90,8 @@ pub fn icon_color(i: NodeIcon) -> Option<Color> {
         NodeIcon::Decor | NodeIcon::Gash | NodeIcon::Cavity | NodeIcon::Lump => Some(Color::new(0.80, 0.63, 0.14, 1.0)),
         NodeIcon::Frond => Some(Color::new(0.02, 0.45, 0.42, 1.0)),
         NodeIcon::Spine => Some(Color::new(0.06, 0.06, 0.06, 1.0)),
+        // a warm wood brown (picture 126)
+        NodeIcon::Stump => Some(Color::new(0.55, 0.36, 0.2, 1.0)),
         _ => None,
     }
 }
@@ -197,7 +204,32 @@ pub fn draw(icon: NodeIcon, cx: f32, cy: f32, rad: f32, bg: Color, alpha: f32) {
         NodeIcon::Cavity => cavity(&pen),
         NodeIcon::Lump => lump(&pen),
         NodeIcon::Spine => spine(&pen),
+        NodeIcon::Stump => stump(&pen),
     }
+}
+
+/// A tree stump (picture 126): a short, wide trunk on flared roots, sawn flat on top so its
+/// growth rings show, with a few bark grooves down its side.
+fn stump(p: &Pen) {
+    let (fg, sh) = (p.fg, p.shade);
+    // the body, widening toward the ground
+    p.poly(&[(-0.4, -0.42), (-0.34, 0.24), (0.34, 0.24), (0.4, -0.42)], fg);
+    // roots spreading on the ground
+    p.poly(&[(-0.38, -0.28), (-0.74, -0.6), (-0.2, -0.52)], fg);
+    p.poly(&[(0.38, -0.28), (0.74, -0.6), (0.2, -0.52)], fg);
+    p.poly(&[(-0.22, -0.42), (-0.06, -0.66), (0.1, -0.42)], fg);
+    p.poly(&[(0.1, -0.42), (0.3, -0.64), (0.36, -0.4)], fg);
+    // the sawn top: an oval with rings and a heart
+    let top = p.p(0.0, 0.24);
+    draw_ellipse(top.x, top.y, 0.36 * p.s, 0.15 * p.s, 0.0, fg);
+    for k in [0.26f32, 0.17, 0.08] {
+        draw_ellipse_lines(top.x, top.y, k * p.s, k * 0.42 * p.s, 0.0, (0.022 * p.s).max(1.0), sh);
+    }
+    draw_circle(top.x, top.y, 0.025 * p.s, sh);
+    // bark grooves
+    p.line((-0.22, -0.32), (-0.2, 0.08), 0.035, sh);
+    p.line((0.02, -0.38), (0.03, 0.04), 0.035, sh);
+    p.line((0.24, -0.3), (0.22, 0.06), 0.035, sh);
 }
 
 /// A whole tree: a crown of overlapping rounded clumps over a straight trunk, on a ground line.

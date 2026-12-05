@@ -8,6 +8,7 @@ mod gen;
 mod meshdialog;
 mod matpanel;
 mod meshio;
+mod meshimport;
 mod model;
 mod props;
 mod render;
@@ -832,6 +833,114 @@ fn save_region(path: &str, region: Option<(Rect, f32)>) -> bool {
     image::save_buffer(path, &out, rw as u32, rh as u32, image::ColorType::Rgba8).is_ok()
 }
 
+/// TM_MESHGEN=<log> (picture 125, for checking): Add > Photogrammetry > Mesh in an empty scene
+/// (a cube at the origin), then with TM_MESHGEN_FILE=<mesh file> that mesh chosen in its place;
+/// the log has each one's bounds.
+fn placed_mesh_test(app: &mut app::App, frame: usize) {
+    // TM_MESHDIAG=<log> (picture 127, for checking an opened tree): each placed mesh generator's
+    // mesh, its processed geometry and what the tree drew
+    if let Ok(out) = std::env::var("TM_MESHDIAG") {
+        if frame == 20 {
+            let mut s = String::new();
+            for n in app.nodes.iter().filter(|n| stpanel::is_mesh_gen(&n.p)) {
+                let k = n.p.leaf_mesh;
+                let m = if k >= 1 { app.meshes.get(k - 1) } else { None };
+                let g = if k >= 1 { meshio::processed_geom(&app.meshes, k - 1, 0) } else { None };
+                let gb = g.as_ref().map(|g| g.pos.iter().fold((Vec3::splat(f32::MAX), Vec3::splat(f32::MIN)), |(a, b), p| (a.min(*p), b.max(*p))));
+                s.push_str(&format!(
+                    "{}: leaf mesh {} ({:?}), material {} ; lods {:?}; processed {:?} verts / {:?} tris, bounds {:?}; scale {:?} actual {:?}\n",
+                    n.name,
+                    k,
+                    m.map(|m| m.name.clone()),
+                    n.p.leaf_material,
+                    m.map(|m| m.lods.iter().map(|l| (l.file.clone(), l.geom.as_ref().map(|g| g.pos.len()), l.outline.len())).collect::<Vec<_>>()),
+                    g.as_ref().map(|g| g.pos.len()),
+                    g.as_ref().map(|g| g.tris()),
+                    gb,
+                    n.p.extra.get("Mesh:Scale"),
+                    n.p.extra.get("Mesh:Use actual size")
+                ));
+            }
+            s.push_str(&format!("tree: {:?}\n", app.geo.as_ref().map(|g| (g.bmin, g.bmax, g.tris))));
+            // choose each mesh in turn, as the panel's Mesh list does
+            for k in 1..=app.meshes.len() {
+                let m = &app.meshes[k - 1];
+                let raw: Vec<_> = m.lods.iter().map(|l| (l.file.clone(), l.geom.as_ref().map(|g| g.pos.len()), l.outline.len())).collect();
+                let name = m.name.clone();
+                let g = meshio::processed_geom(&app.meshes, k - 1, 0).map(|g| (g.pos.len(), g.tris(), g.pos.iter().fold((Vec3::splat(f32::MAX), Vec3::splat(f32::MIN)), |(a, b), p| (a.min(*p), b.max(*p)))));
+                if let Some(n) = app.nodes.iter_mut().find(|n| stpanel::is_mesh_gen(&n.p)) {
+                    n.p.leaf_mesh = k;
+                }
+                app.dirty = true;
+                app.regenerate();
+                s.push_str(&format!("mesh {} {:?}: lods {:?}; processed {:?}; tree drew {:?}\n", k, name, raw, g, app.geo.as_ref().map(|g| (g.bmin, g.bmax, g.tris))));
+            }
+            // for the picture: the last mesh shown, framed, with the generator's Material tab
+            app.frame_tree();
+            if let Some(id) = app.nodes.iter().find(|n| stpanel::is_mesh_gen(&n.p)).map(|n| n.id) {
+                app.select(app::Sel::Node(id));
+                app.prop_tab_leaf = std::env::var("TM_MESHDIAG_TAB").ok().and_then(|t| t.parse().ok()).unwrap_or(4);
+            }
+            let _ = std::fs::write(&out, s);
+        }
+    }
+    let Ok(out) = std::env::var("TM_MESHGEN") else { return };
+    let log = |s: &str| {
+        let old = std::fs::read_to_string(&out).unwrap_or_default();
+        let _ = std::fs::write(&out, format!("{}{}\n", old, s));
+    };
+    let bounds = |app: &app::App| app.geo.as_ref().map(|g| (g.bmin, g.bmax, g.tris));
+    match frame {
+        8 => {
+            if let Some(list) = templates::make(&["Photogrammetry".to_string(), "Mesh".to_string()]) {
+                app.build_template(list);
+            }
+            app.regenerate();
+            let n = app.nodes.iter().find(|n| n.name.starts_with("Mesh")).map(|n| (n.parent == Some(app.root_id()), n.p.leaf_mesh, n.p.extra.get("Mesh:Placed").copied()));
+            log(&format!("added: on the Tree / leaf mesh / placed {:?}; bounds {:?}", n, bounds(app)));
+            app.frame_tree();
+        }
+        20 => {
+            let Ok(file) = std::env::var("TM_MESHGEN_FILE") else { return };
+            match meshimport::load_mesh(&file) {
+                Ok(g) => {
+                    let mut m = model::LeafMesh::card("Scan");
+                    m.lods[0] = model::MeshLod { file: file.clone(), outline: vec![], geom: Some(g), ..Default::default() };
+                    m.embedded = false;
+                    app.meshes.push(m);
+                    let k = app.meshes.len();
+                    if let Some(n) = app.nodes.iter_mut().find(|n| n.name.starts_with("Mesh")) {
+                        n.p.leaf_mesh = k;
+                    }
+                    app.dirty = true;
+                    app.regenerate();
+                    log(&format!("mesh chosen ({}): bounds {:?}", file, bounds(app)));
+                    app.frame_tree();
+                }
+                Err(e) => log(&format!("couldn't read {}: {}", file, e)),
+            }
+        }
+        // TM_MESHGEN_VIEW: "props" selects the Mesh generator (its panel and graph icon),
+        // "meshes" / "wire" open the Meshes tab's preview (wire: Wireframe), for the picture
+        30 => {
+            let view = std::env::var("TM_MESHGEN_VIEW").unwrap_or_default();
+            if view == "props" {
+                if let Some(id) = app.nodes.iter().find(|n| n.name.starts_with("Mesh")).map(|n| n.id) {
+                    app.select(app::Sel::Node(id));
+                    app.prop_tab_leaf = 2;
+                }
+            } else if (view == "meshes" || view == "wire") && !app.meshes.is_empty() {
+                app.tab = 2;
+                app.select(app::Sel::Mesh(app.meshes.len() - 1));
+                app.mesh_view = if view == "wire" { 3 } else { 0 };
+            }
+            let gen = app.nodes.iter().find(|n| n.name.starts_with("Mesh")).map(|n| (format!("{:?}", nodeicons::icon_for(n)), stpanel::is_mesh_gen(&n.p)));
+            log(&format!("view {}: icon / mesh generator {:?}", view, gen));
+        }
+        _ => {}
+    }
+}
+
 #[macroquad::main(window_conf)]
 async fn main() {
     let args: Vec<String> = std::env::args().collect();
@@ -1212,6 +1321,7 @@ async fn main() {
         assets::deco_test(&mut app, frames);
         app.pick_test(frames);
         paint::paint_test(&mut app, frames);
+        placed_mesh_test(&mut app, frames);
         if !app.shot_queue.is_empty() {
             let (path, _, _) = app.shot_queue.remove(0);
             if !path.as_os_str().is_empty() {

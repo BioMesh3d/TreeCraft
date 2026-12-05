@@ -383,3 +383,56 @@ winprops.rs pane_input: active pane keeps the release frame; viewport_pick runs 
   - TRAP for any new pipeline: depth_write false means no depth test at all in this miniquad. Overdraw relies on that (Always).
   - Test hook TM_PAINTBACK=0/1 (inside TM_PAINTTEST frame 40): clears paint, paints one dab mid-trunk, views the front (0) or the back (1).
   - Build note: the person's TreeCraft.exe was running, so it was renamed to target\debug\TreeCraft.running-<stamp>.exe (not closed).
+- Picture 124 (attachment picture-123.png): mesh import formats.
+  - New module src/meshimport.rs:
+    - Functions: load_mesh, mesh_dialog, mesh_extensions and MESH_FILTERS.
+    - Self-written parsers: FBX binary and text, a small JSON parser (glTF), a small XML parser (Collada and SpeedTree XML), PLY, STL.
+    - Builder welds corners.
+  - app.rs: every meshio::load_obj became crate::meshimport::load_mesh; pick_mesh_file and load_custom_preview use mesh_dialog.
+  - meshio::find_lod_files accepts every readable extension.
+  - export.rs: #[cfg(test)] helpers test_triangle_fbx and test_triangle_xml.
+  - Checking real files: `TM_MESHFILES="a.fbx;b.glb" cargo test --release reads_given_files -- --nocapture`.
+  - Not done:
+    - Alembic, USD, .max and .blend.
+    - FBX geometric pivots (GeometricTranslation) and pre/post rotation aren't applied.
+    - FBX unit scale isn't applied (the Meshes tab's Scale or Orient can fix it).
+    - Collada node transforms aren't applied.
+    - Over 20000 vertices is refused.
+- Picture 125 (attachment picture-124.png): Photogrammetry > Mesh.
+  - Changes by file:
+    - templates.rs: Gen::placed; apply sets extra Mesh:Placed and leaf_mesh 0.
+    - app.rs: build_template (now pub(crate)) parents placed generators to the root.
+    - gen.rs: placed branch at the top of process's child loop, plus cube_geom and make_placed_mesh.
+    - props.rs: both leaf Mesh rows rename entry 0 for placed generators and add Position X/Y/Z.
+    - main.rs: placed_mesh_test hook (TM_MESHGEN, TM_MESHGEN_FILE).
+  - The person's Cube.fbx was renamed to Mushroom.fbx in F:\PROJECTS\ARTCRAFT\Projects\BM3D_Exported_FBX.
+  - Not done:
+    - Rotation for placed meshes.
+    - A gizmo to drag them.
+    - Several meshes per generator.
+- Picture 126 (attachment picture-125.png):
+  - Changes by file:
+    - stprops.rs: MESH_PROPS (the original's Mesh generator, read from sub_1400f1d80 and its callees; finding recorded).
+    - stpanel.rs: MESH_TABS, is_mesh_gen, table_for, a "Dynamic LOD:Treat as" choice, used_extra for Mesh:Scale / Use actual size / Rotate; tab_bar takes `mesh`; draw calls extra_rows(r, p, "<group>^") at a group's top.
+    - props.rs: ("Mesh^") material list + Position; header "Mesh generator".
+    - gen.rs make_placed_mesh: Scale / fit / Rotate / Sink.
+    - nodeicons.rs: Stump.
+    - app.rs: empty-graph hint after the label pass; mesh preview lit, grey fallback, mesh_show_texture checkbox, black wires.
+    - main.rs: TM_MESHGEN_VIEW.
+  - Not done:
+    - Force Mesh Containers Include/Exclude (text) and Masks.
+    - Pruning and Group size scale as curves (Group size scale is a number here).
+    - Weld, Deformation, Dynamic LOD and Lightmap are kept but don't change the mesh yet.
+  - Prior-art: the original at C:\Program Files\SpeedTree\SpeedTree Games Indie v8.4.2\win64\SpeedTree Modeler Games Indie.exe can be opened with core_target_open for exact property names and defaults.
+- Picture 127 (attachment picture-126.png):
+  - Changes by file:
+    - ui.rs: C_INPUT / C_INPUT_HOT in slider, number box, checkbox, combo; props.rs Rows::text.
+    - stpanel.rs: MESH_TABS gained Vertex Color, Material = "Mesh:Material"; draw skips the "Mesh:Material" marker; hook key "<group>^<tab>".
+    - stprops.rs: the "Mesh:Material" marker entry.
+    - props.rs: Mesh^ hook matches by prefix, sets Mesh:Frame on a mesh change.
+    - app.rs regenerate: frames on Mesh:Frame.
+    - gen.rs make_placed_mesh: centres the base.
+    - meshimport.rs: FBX UnitScaleFactor.
+    - main.rs: TM_MESHDIAG diagnostics.
+  - The person's tree F:\PROJECTS\ARTCRAFT\Projects\Mesh_Paint_Test_01.tcm stores Trunk_Scan's geometry (13,165 units tall); Reload in the Meshes tab gives 131.6 with the unit fix. The source FBX seems exported 100x too large.
+  - Other C_FIELD uses (assets preview, editmodes, cutout, mapedit, matpanel colour field) are unchanged, as they aren't typing fields.

@@ -8,7 +8,7 @@
 use crate::model::*;
 use crate::props::Rows;
 use crate::ui::{draw_round_rect, C_ACCENT, C_BTN, C_BTN_HOT, C_TEXT, C_TEXT_DIM};
-use crate::stprops::{StProp, BRANCH_PROPS, LEAF_PROPS};
+use crate::stprops::{StProp, BRANCH_PROPS, LEAF_PROPS, MESH_PROPS};
 
 /// Branch generator tabs: the original's (fn 0x140136e00), each a label and the name patterns
 /// (alternatives joined by "|") a property must contain to show; "All" shows everything.
@@ -43,6 +43,36 @@ pub const LEAF_TABS: [(&str, &str); 10] = [
     ("Collision", "Collision:"),
 ];
 
+/// Mesh generator tabs (picture 126): the original's (fn 0x1400f1ab0) - Gen, Mesh (Mesh,
+/// Lightmap, Deformation and Orientation), Weld, Material and LOD. Picture 127: the Material tab
+/// shows the Mesh group's Material list (Material, Mesh, Weight) as the original's does, and
+/// vertex colours have a tab of their own.
+pub const MESH_TABS: [(&str, &str); 7] = [
+    ("All", ""),
+    ("Gen", "Generation:"),
+    ("Mesh", "Mesh:|Lightmap:|Deformation:|Orientation:"),
+    ("Weld", "Weld:"),
+    ("Material", "Mesh:Material"),
+    ("Vertex Color", "Vertex Color:"),
+    ("LOD", "Dynamic LOD:"),
+];
+
+/// A Photogrammetry Mesh generator (picture 125): one mesh placed in the world.
+pub fn is_mesh_gen(p: &Params) -> bool {
+    p.extra.get("Mesh:Placed").map_or(false, |v| *v > 0.5)
+}
+
+/// The property table and tabs for a generator.
+fn table_for(kind: Kind, mesh: bool) -> (&'static [StProp], Vec<(&'static str, &'static str)>) {
+    if mesh {
+        (MESH_PROPS, MESH_TABS.to_vec())
+    } else if kind == Kind::Leaf {
+        (LEAF_PROPS, LEAF_TABS.to_vec())
+    } else {
+        (BRANCH_PROPS, BRANCH_TABS.to_vec())
+    }
+}
+
 /// Whether a property shows on a tab with this pattern (empty = All).
 fn on_tab(name: &str, pattern: &str) -> bool {
     pattern.is_empty() || pattern.split('|').any(|p| name.contains(p))
@@ -69,7 +99,7 @@ pub fn scale_prop(p: &mut Params, name: &str, m: f32) {
 
 /// A property's default from the original's tables (numbers and true / false).
 pub(crate) fn default_of(name: &str) -> Option<f64> {
-    BRANCH_PROPS.iter().chain(LEAF_PROPS.iter()).find(|t| t.0 == name).and_then(|t| match t.1 {
+    BRANCH_PROPS.iter().chain(LEAF_PROPS.iter()).chain(MESH_PROPS.iter()).find(|t| t.0 == name).and_then(|t| match t.1 {
         "true" => Some(1.0),
         "false" => Some(0.0),
         s => s.parse().ok(),
@@ -96,6 +126,8 @@ fn choices(name: &str) -> Option<&'static [&'static str]> {
         "Generation:Phyllotaxy:Arrangement:Style" => &["Opposite (distichous)", "Opposite (decussate)", "Opposite", "Alternating (distichous)", "Alternating", "Whorled"],
         // the original's list (fn 0x140247820, picture 86)
         "Generation:Shared:Extend parent" => &["None", "Any", "Split 1", "Split 2", "Skinny", "Fat", "Breaks only", "Bottom"],
+        // the Mesh generator's (fn 0x1400f0ea0, picture 126)
+        "Dynamic LOD:Treat as" => &["Branches", "Leaves", "Fronds", "Decorators"],
         _ => return None,
     })
 }
@@ -151,6 +183,10 @@ fn used_extra(name: &str) -> Option<(f32, f32)> {
         "Segments:Length:Weld scalar" => (0.2, 5.0),
         "Segments:Length:Optimization" => (0.0, 1.0),
         "Segments:Radial: + Relative" => (0.0, 10.0),
+        // the Mesh generator's rows TreeCraft uses (picture 126: gen.rs make_placed_mesh)
+        "Mesh:Scale" => (0.0, 10.0),
+        "Mesh:Use actual size" => (0.0, 1.0),
+        "Orientation:Rotate:X" | "Orientation:Rotate:Y" | "Orientation:Rotate:Z" => (-180.0, 180.0),
         // the Skin tab (picture 38)
         "Skin:Visibility" | "Skin:Light seam reduction" | "Skin:Smooth" => (0.0, 1.0),
         "Skin:Radius:Length compensation" => (0.0, 5.0),
@@ -313,9 +349,9 @@ fn groups(table: &[StProp]) -> Vec<&'static str> {
 /// Draw the main tab bar; returns the chosen tab. Main tabs (picture 61) are solid rounded
 /// buttons on a dark strip, the picked one filled with the accent and lit along its top, so they
 /// read as the top level; the sub-tabs under them are lighter (sub_tab_bar).
-pub fn tab_bar(r: &mut Rows, kind: Kind, tab: usize) -> usize {
+pub fn tab_bar(r: &mut Rows, kind: Kind, mesh: bool, tab: usize) -> usize {
     use macroquad::prelude::*;
-    let names: Vec<&str> = if kind == Kind::Leaf { LEAF_TABS.iter().map(|t| t.0).collect() } else { BRANCH_TABS.iter().map(|t| t.0).collect() };
+    let names: Vec<&str> = table_for(kind, mesh).1.iter().map(|t| t.0).collect();
     let mut tab = tab.min(names.len() - 1);
     // lay out first, to size the strip behind
     let mut spots = vec![];
@@ -385,8 +421,8 @@ pub fn sub_tab_bar(r: &mut Rows, names: &[String], pick: usize) -> usize {
 /// The generator's properties for one tab. `extra_rows` draws TreeCraft's own settings that have
 /// no property in the original (taper, flare, materials by name ...) at the end of their group.
 pub fn draw(r: &mut Rows, p: &mut Params, kind: Kind, tab: usize, extra_rows: &mut dyn FnMut(&mut Rows, &mut Params, &str)) {
-    let table: &[StProp] = if kind == Kind::Leaf { LEAF_PROPS } else { BRANCH_PROPS };
-    let tabs: Vec<(&str, &str)> = if kind == Kind::Leaf { LEAF_TABS.to_vec() } else { BRANCH_TABS.to_vec() };
+    let mesh = is_mesh_gen(p);
+    let (table, tabs) = table_for(kind, mesh);
     let pattern = tabs.get(tab).map(|t| t.1).unwrap_or("");
     if tab == 0 {
         r.note("Faint names are kept with the generator but don't change the tree yet.");
@@ -434,7 +470,7 @@ pub fn draw(r: &mut Rows, p: &mut Params, kind: Kind, tab: usize, extra_rows: &m
             names.retain(|n| n != "Intersection");
         }
         if names.len() >= 3 {
-            let key = format!("{}:{}", if kind == Kind::Leaf { "leaf" } else { "branch" }, tab_name);
+            let key = format!("{}:{}", if mesh { "mesh" } else if kind == Kind::Leaf { "leaf" } else { "branch" }, tab_name);
             let cur = r.sub_tabs.get(&key).copied().unwrap_or(0);
             let pick = sub_tab_bar(r, &names, cur);
             r.sub_tabs.insert(key, pick);
@@ -450,6 +486,11 @@ pub fn draw(r: &mut Rows, p: &mut Params, kind: Kind, tab: usize, extra_rows: &m
         }
         if !r.group(g) {
             continue;
+        }
+        // TreeCraft rows that go at the top of their group ("<group>^"; picture 126: the Mesh
+        // generator's Material list)
+        if matches!(sub_filter.as_deref(), None | Some("General")) {
+            extra_rows(r, p, &format!("{}^{}", g, tab_name));
         }
         if g == "Generation" && on_tab("Generation:Mode", pattern) {
             // the original's ten modes; TreeCraft grows Classic, Absolute, Phyllotaxy and Interval
@@ -481,8 +522,9 @@ pub fn draw(r: &mut Rows, p: &mut Params, kind: Kind, tab: usize, extra_rows: &m
             if !shown_for_mode(name, mode) || !on_tab(name, pattern) {
                 continue;
             }
-            // the Materials entries are drawn as the original's list instead (picture 25)
-            if name.starts_with("Materials:Branch:") {
+            // the Materials entries are drawn as the original's list instead (picture 25; the Mesh
+            // generator's, picture 127)
+            if name.starts_with("Materials:Branch:") || *name == "Mesh:Material" {
                 continue;
             }
             let parts: Vec<&str> = name.split(':').collect();

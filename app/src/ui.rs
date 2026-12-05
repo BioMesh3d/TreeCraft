@@ -11,6 +11,10 @@ pub const C_PANEL2: Color = Color::new(0.20, 0.20, 0.20, 1.0);
 pub const C_BTN: Color = Color::new(0.278, 0.278, 0.278, 1.0); // #474747
 pub const C_BTN_HOT: Color = Color::new(0.310, 0.310, 0.310, 1.0); // #4f4f4f
 pub const C_FIELD: Color = Color::new(0.180, 0.180, 0.180, 1.0); // #2e2e2e
+/// Picture 127: the controls you type into or pick from (number boxes, slider dials, drop-down
+/// lists, tick boxes, text boxes) are light grey on the dark panels, as in the original.
+pub const C_INPUT: Color = Color::new(0.40, 0.40, 0.41, 1.0); // #666669
+pub const C_INPUT_HOT: Color = Color::new(0.46, 0.46, 0.47, 1.0);
 pub const C_ACCENT: Color = Color::new(0.345, 0.459, 0.725, 1.0); // #5875b9
 pub const C_ACCENT2: Color = Color::new(0.424, 0.525, 0.757, 1.0); // #6c86c1
 pub const C_ORANGE: Color = Color::new(0.855, 0.592, 0.278, 1.0); // #da9747
@@ -560,15 +564,16 @@ impl Ui {
         }
         // the dial: ribs that roll as the value changes, darker toward its edges like a cylinder
         if dial.w > 6.0 {
-            draw_rectangle(dial.x, dial.y, dial.w, dial.h, C_FIELD);
+            // (picture 127: a light grey dial with dark ribs, as the original's)
+            draw_rectangle(dial.x, dial.y, dial.w, dial.h, C_INPUT);
             let phase = ((*v - min_v) / span * 300.0).rem_euclid(7.0);
             let mut x = dial.x - phase + 7.0;
             let on = self.active == id;
             while x < dial.x + dial.w {
                 if x > dial.x + 1.0 {
                     let t = ((x - dial.x) / dial.w - 0.5).abs() * 2.0;
-                    let a = (1.0 - t * t) * if on { 0.5 } else { 0.32 };
-                    draw_line(x, dial.y + 3.0, x, dial.y + dial.h - 3.0, 1.0, Color::new(1.0, 1.0, 1.0, a));
+                    let a = (1.0 - t * t) * if on { 0.55 } else { 0.38 };
+                    draw_line(x, dial.y + 3.0, x, dial.y + dial.h - 3.0, 1.0, Color::new(0.08, 0.08, 0.09, a));
                 }
                 x += 7.0;
             }
@@ -586,7 +591,7 @@ impl Ui {
             }
         }
         // the box
-        draw_rectangle(boxr.x, boxr.y, boxr.w, boxr.h, if editing { Color::new(0.09, 0.09, 0.1, 1.0) } else { C_FIELD });
+        draw_rectangle(boxr.x, boxr.y, boxr.w, boxr.h, if editing { Color::new(0.09, 0.09, 0.1, 1.0) } else { C_INPUT });
         if editing {
             draw_rectangle_lines(boxr.x, boxr.y, boxr.w, boxr.h, 1.0, C_ACCENT2);
             let s = self.edit_buf.clone();
@@ -606,7 +611,7 @@ impl Ui {
             }
             let s = format!("{:.*}", dec, *v);
             let w = self.text_w(&s, 12.5);
-            self.text(&s, boxr.x + boxr.w - w - 6.0, boxr.y + (boxr.h - 12.5) * 0.5 - 1.0, 12.5, C_TEXT);
+            self.text(&s, boxr.x + boxr.w - w - 6.0, boxr.y + (boxr.h - 12.5) * 0.5 - 1.0, 12.5, WHITE);
         }
         changed
     }
@@ -631,7 +636,7 @@ impl Ui {
         }
         let b = Rect::new(r.x, r.y + (r.h - 14.0) * 0.5, 14.0, 14.0);
         let hot = self.hover(r);
-        draw_rectangle(b.x, b.y, b.w, b.h, if hot { C_BTN_HOT } else { C_FIELD });
+        draw_rectangle(b.x, b.y, b.w, b.h, if hot { C_INPUT_HOT } else { C_INPUT });
         draw_rectangle_lines(b.x, b.y, b.w, b.h, 1.0, Color::new(1.0, 1.0, 1.0, 0.3));
         if *v {
             draw_rectangle(b.x + 3.0, b.y + 3.0, 8.0, 8.0, C_ACCENT2);
@@ -662,13 +667,13 @@ impl Ui {
             }
         }
         let hot = self.hover(r);
-        draw_rectangle(r.x, r.y, r.w, r.h, if hot { C_BTN_HOT } else { C_BTN });
+        draw_rectangle(r.x, r.y, r.w, r.h, if hot { C_INPUT_HOT } else { C_INPUT });
         let label = items.get(*sel).cloned().unwrap_or_else(|| "-".to_string());
-        self.text_fit(&label, r.x + 6.0, r.y + (r.h - 12.5) * 0.5 - 1.0, r.w - 22.0, 12.5, C_TEXT);
+        self.text_fit(&label, r.x + 6.0, r.y + (r.h - 12.5) * 0.5 - 1.0, r.w - 22.0, 12.5, WHITE);
         // arrow
         let ax = r.x + r.w - 11.0;
         let ay = r.y + r.h * 0.5;
-        draw_triangle(vec2(ax - 4.0, ay - 2.0), vec2(ax + 4.0, ay - 2.0), vec2(ax, ay + 3.0), C_TEXT_DIM);
+        draw_triangle(vec2(ax - 4.0, ay - 2.0), vec2(ax + 4.0, ay - 2.0), vec2(ax, ay + 3.0), Color::new(1.0, 1.0, 1.0, 0.8));
         if hot && self.inp.l_pressed {
             self.open_popup(id, r, items.to_vec(), Some(*sel));
         }

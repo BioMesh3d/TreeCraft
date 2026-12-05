@@ -1128,6 +1128,22 @@ fn process(
         let mut inst = 0usize;
         // where this generator's kept children start (Knockout > Proximity)
         let mut kept: Vec<Vec3> = vec![];
+        // picture 125: Photogrammetry > Mesh places one mesh in the world, upright at the origin
+        // (moved by Mesh:X/Y/Z), whatever it's attached to - a cube until a mesh is chosen
+        if child.kind == Kind::Leaf && pex(p, "Mesh:Placed", 0.0) > 0.5 {
+            let hidden = child.p.node_edits.get(&0).map_or(false, |e| e.hidden);
+            if shown && !hidden {
+                let mark = geo.pp_mark();
+                let (lo, hi) = make_placed_mesh(ctx, p, col, geo, cache);
+                geo.pp_since(&mark, (child.id, 0));
+                let c = (lo + hi) * 0.5;
+                geo.nodes.push((child.id, 0, vec3(c.x, lo.y, c.z), vec3(c.x, hi.y, c.z)));
+                geo.hits.push((child.id, 0, vec![c], vec![((hi - lo).length() * 0.5).max(0.05)]));
+                geo.pp_add((child.id, 0), vec3(c.x, lo.y, c.z), vec3(c.x, hi.y, c.z), Vec3::X, (hi - lo).x.max(0.02), None);
+            }
+            geo.per_node.insert(child.id, 1);
+            continue;
+        }
         // picture 114: a Cap seals the tip of every branch it's on with a dome, one per branch
         if child.kind.makes_spines() && deco_kind(child) == 1 {
             for parent in parents.iter() {
@@ -3312,6 +3328,102 @@ fn make_leaf(
         }
     }
     frames
+}
+
+/// A cube one unit across, standing on the ground (picture 125): x and z from -0.5 to 0.5, y
+/// (up) from 0 to 1.
+pub fn cube_geom() -> MeshGeom {
+    let mut g = MeshGeom::default();
+    // each face: its normal and two axes across it
+    let faces = [(Vec3::X, Vec3::Y, Vec3::Z), (-Vec3::X, -Vec3::Y, Vec3::Z), (Vec3::Y, -Vec3::X, Vec3::Z), (-Vec3::Y, Vec3::X, Vec3::Z), (Vec3::Z, Vec3::X, Vec3::Y), (-Vec3::Z, Vec3::X, -Vec3::Y)];
+    for (n, u, v) in faces {
+        let base = g.pos.len() as u32;
+        for (a, b) in [(-1.0f32, -1.0f32), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] {
+            let p = n * 0.5 + u * (a * 0.5) + v * (b * 0.5) + Vec3::Y * 0.5;
+            g.pos.push(p);
+            g.nrm.push(n);
+            g.uv.push(vec2((a + 1.0) * 0.5, 1.0 - (b + 1.0) * 0.5));
+        }
+        g.idx.extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
+    }
+    g
+}
+
+/// Picture 125: a Photogrammetry Mesh generator's one mesh in the world. The mesh (Leaf mesh;
+/// none = the cube) keeps the Meshes tab's Orient, Flip and Scale; its Growth axis (+Y unless
+/// changed) stands up the world's Y, so a Y-up file (Blender, glTF...) stands as it was made
+/// and a Z-up one stands once Growth is +Z. Sized by Size and moved by Mesh:X/Y/Z. Its material
+/// is the generator's leaf material, else the mesh's own. Returns its bounds.
+fn make_placed_mesh(ctx: &GenCtx, p: &Params, col: [u8; 4], geo: &mut TreeGeo, cache: &[Option<MeshGeom>]) -> (Vec3, Vec3) {
+    let cube;
+    let chosen = if p.leaf_mesh >= 1 && p.leaf_mesh <= ctx.meshes.len() { cache.get(p.leaf_mesh).and_then(|g| g.as_ref()).filter(|g| !g.is_empty()) } else { None };
+    let g = match chosen {
+        Some(g) => g,
+        None => {
+            cube = cube_geom();
+            &cube
+        }
+    };
+    let at = vec3(pex(p, "Mesh:X", 0.0), pex(p, "Mesh:Y", 0.0), pex(p, "Mesh:Z", 0.0));
+    let growth = if chosen.is_some() { ctx.meshes[p.leaf_mesh - 1].growth } else { 1 };
+    let (ax_r, ax_g, ax_n) = crate::meshio::growth_frame(growth);
+    let upright = |q: Vec3| vec3(q.dot(ax_r), q.dot(ax_g), q.dot(ax_n));
+    // picture 126, the original's Mesh generator rows: Mesh > Scale (x Size scalar), Use actual
+    // size (off: the mesh is fitted to 1 unit tall first), Orientation > Rotate X/Y/Z (degrees,
+    // about its base) and Sink (a share of its height, down into the ground)
+    // picture 127: the mesh stands at the origin whatever its file's own coordinates - the
+    // middle of its footprint over the origin and its lowest point on the ground (a scan saved
+    // kilometres from its file's origin used to land out of sight)
+    let (mut blo, mut bhi) = (Vec3::splat(f32::MAX), Vec3::splat(f32::MIN));
+    for q in &g.pos {
+        let u = upright(*q);
+        blo = blo.min(u);
+        bhi = bhi.max(u);
+    }
+    let base = vec3((blo.x + bhi.x) * 0.5, blo.y, (blo.z + bhi.z) * 0.5);
+    let h = (bhi.y - blo.y).max(1e-4);
+    let fit = if pex(p, "Mesh:Use actual size", 1.0) > 0.5 { 1.0 } else { 1.0 / h };
+    let s = (pex(p, "Mesh:Scale", 1.0) * p.size_scalar * fit).max(0.0001);
+    let rot = Quat::from_euler(EulerRot::XYZ, pex(p, "Orientation:Rotate:X", 0.0).to_radians(), pex(p, "Orientation:Rotate:Y", 0.0).to_radians(), pex(p, "Orientation:Rotate:Z", 0.0).to_radians());
+    let sink = pex(p, "Generation:Sink", 0.0) * h * s;
+    let at = at - Vec3::Y * sink;
+    let to_world = |q: Vec3| rot * (upright(q) - base);
+    let to_world_n = |q: Vec3| rot * upright(q);
+    let mat = if p.leaf_material < ctx.materials.len() {
+        p.leaf_material
+    } else if chosen.is_some() {
+        ctx.meshes.get(p.leaf_mesh - 1).map(|m| m.ref_material).filter(|m| *m < ctx.materials.len()).unwrap_or(p.leaf_material)
+    } else {
+        p.leaf_material
+    };
+    let (mut lo, mut hi) = (Vec3::splat(f32::MAX), Vec3::splat(f32::MIN));
+    let mg = geo.mats.entry(mat).or_default();
+    let ch = mg.chunk_for(g.pos.len());
+    let start = ch.v.len();
+    for (k, q) in g.pos.iter().enumerate() {
+        let w = at + to_world(*q) * s;
+        lo = lo.min(w);
+        hi = hi.max(w);
+        let n = to_world_n(g.nrm.get(k).copied().unwrap_or(Vec3::Z)).normalize_or(Vec3::Y);
+        let mut c = col;
+        if let Some(vc) = g.col.get(k) {
+            for j in 0..3 {
+                c[j] = (c[j] as f32 * vc[j].clamp(0.0, 1.0)) as u8;
+            }
+        }
+        ch.v.push(vtx(w, g.uv.get(k).copied().unwrap_or(Vec2::ZERO), c, n, 1.0));
+    }
+    for f in g.idx.chunks(3) {
+        if f.len() == 3 {
+            ch.i.extend_from_slice(&[(start + f[0] as usize) as u16, (start + f[1] as usize) as u16, (start + f[2] as usize) as u16]);
+        }
+    }
+    // (no crown shading: it's not a leaf in a crown)
+    geo.tris += g.tris();
+    geo.verts += g.pos.len();
+    geo.grow(lo);
+    geo.grow(hi);
+    (lo, hi)
 }
 
 /// Collection meshes: skins of the spines whose generators contribute to collections

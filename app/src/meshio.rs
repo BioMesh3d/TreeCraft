@@ -101,8 +101,9 @@ fn lod_base(stem: &str) -> (String, bool) {
 /// The original's "Attempt to find associated LOD meshes?" search (fn 0x1406003e0 case 8):
 /// take the chosen file's name base (trailing digits and a trailing "lod" removed), list
 /// "<base>*" mesh files in the same folder in name order, and return the files after the chosen
-/// one whose names end in "lod" + digits. This build reads OBJ files only.
+/// one whose names end in "lod" + digits. Any mesh type TreeCraft reads counts (picture 124).
 pub fn find_lod_files(chosen: &str) -> Vec<String> {
+    let exts = crate::meshimport::mesh_extensions();
     let p = std::path::Path::new(chosen);
     let dir = match p.parent() {
         Some(d) => d,
@@ -115,7 +116,7 @@ pub fn find_lod_files(chosen: &str) -> Vec<String> {
         Ok(rd) => rd
             .filter_map(|e| e.ok())
             .map(|e| e.path())
-            .filter(|q| q.extension().map(|x| x.to_string_lossy().eq_ignore_ascii_case("obj")).unwrap_or(false))
+            .filter(|q| q.extension().map(|x| exts.iter().any(|e| x.to_string_lossy().eq_ignore_ascii_case(e))).unwrap_or(false))
             .filter(|q| q.file_stem().map(|s| s.to_string_lossy().to_lowercase().starts_with(&base_l)).unwrap_or(false))
             .map(|q| q.to_string_lossy().to_string())
             .collect(),

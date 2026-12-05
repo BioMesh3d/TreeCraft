@@ -34,6 +34,8 @@ pub struct Gen {
     pub child: bool,
     /// A frond: one flat card along each parent (picture 65).
     pub frond: bool,
+    /// Photogrammetry > Mesh (picture 125): one mesh placed in the world, not grown on a parent.
+    pub placed: bool,
 }
 
 pub enum Make {
@@ -66,6 +68,7 @@ fn g(kind: Kind, name: &str) -> Gen {
         taper: None,
         child: false,
         frond: false,
+        placed: false,
     }
 }
 
@@ -136,7 +139,8 @@ pub fn make(trail: &[String]) -> Option<Vec<Make>> {
             Make::Gen(spine(Trunk, "Spine Only Branch", 3, 1, 3, 0.0, 0.0, 15.0, 0.0, 0.5, 0.35, 0.38, 0.0)),
             Make::Gen(Gen { child: true, ..leaf("Mesh", 3, 1, 1.0) }),
         ],
-        ("Photogrammetry", _, "Mesh") => vec![Make::Gen(leaf("Mesh", 3, 1, 1.0))],
+        // picture 125: a cube at the world origin, to be swapped for a mesh (Leaf mesh)
+        ("Photogrammetry", _, "Mesh") => vec![Make::Gen(Gen { placed: true, ..leaf("Mesh", 3, 1, 1.0) })],
         ("Photogrammetry", _, "Place a spine in a mesh") => vec![
             Make::Scene(SceneKind::Magnet, "Move me with the gizmo".into()),
             Make::Gen(spine(Trunk, "Spine", 3, 1, 3, 0.0, 1.0, 25.0, 0.0, 0.5, 0.0, 0.25, 0.0)),
@@ -158,6 +162,11 @@ pub fn make(trail: &[String]) -> Option<Vec<Make>> {
 pub fn apply(p: &mut Params, t: &Gen) {
     if t.frond {
         p.extra.insert("Leaves:Frond".to_string(), 1.0);
+    }
+    // picture 125: one mesh placed in the world, a cube until a mesh is chosen
+    if t.placed {
+        p.extra.insert("Mesh:Placed".to_string(), 1.0);
+        p.leaf_mesh = 0;
     }
     match t.mode {
         3 | 4 => {

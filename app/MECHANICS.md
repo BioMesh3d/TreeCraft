@@ -1273,3 +1273,99 @@ Estimated from the property names; the original's placement code for these modes
   - One 25 px dab in the middle of the trunk's front (out (0.56, 0.01, 0.83), the camera's way).
   - Front view: 4210 red pixels. Same view turned to the back: 2 (the X axis marker).
   - In earlier runs a dab placed past the trunk's edge legitimately paints its side, which shows from both views.
+
+## Picture 124: more mesh formats in the Meshes tab
+- Every mesh picker (+ new mesh, High/Med/Low "...", Reload, LOD search, custom preview) now reads, through meshimport.rs load_mesh (chosen by extension):
+  - OBJ: as before.
+  - FBX: binary 6.x/7.x, with zlib-compressed arrays and 64-bit records from 7500, and text FBX.
+    - Each Geometry (or 6.x Model) with Vertices + PolygonVertexIndex is read. Polygons end at a negative index and are fanned.
+    - Normals and UVs from LayerElementNormal/UV: ByPolygonVertex, ByVertice/ByControlPoint or AllSame, Direct or IndexToDirect.
+    - Placed by the connected Model's Lcl Translation / Rotation (eXYZ) / Scaling, and its parent models'.
+  - glTF 2.0: .gltf with a .bin or a base64 data URI, and .glb.
+    - The default scene's nodes, with matrix or TRS, walked down the hierarchy.
+    - Triangles, strips and fans; POSITION, NORMAL and TEXCOORD_0; every component type, normalized included.
+  - Collada .dae: every <mesh>; triangles, polylist, polygons, trifans, tristrips; VERTEX expanded through <vertices>.
+  - PLY: ascii and binary, little and big endian; x y z, nx ny nz, u v / s t / texture_u texture_v; face lists.
+  - STL: binary (84 + 50 x n bytes) or text.
+  - SpeedTree XML in TreeCraft's own SpeedTreeRaw layout.
+- How the mesh is put together:
+  - All meshes in a file become one, with corners shared where position, normal and UV are identical.
+  - Missing normals are worked out from the faces (all of them, if any is missing).
+  - V is flipped (1 - v) for FBX, Collada, PLY and XML, as OBJ is; glTF already runs down.
+  - The 20000-vertex cap for leaf meshes still applies.
+- The file dialog offers "All meshes" first, then each type.
+- Not read: Alembic, USD, 3ds Max .max, Blender's .blend. They need their makers' libraries; export them from Blender as FBX, glTF or OBJ.
+- Tests:
+  - 44 unit tests pass. New: the same quad in STL, PLY, DAE, XML, text FBX (Lcl Translation applied) and glTF (node translation applied); TreeCraft's own binary FBX and XML; binary STL.
+  - The person's Blender export F:\...\BM3D_Exported_FBX\Cube.fbx gives 148 corners, 224 triangles, all with UVs, height 0.18 to 27.72.
+
+## Picture 125: Add > Photogrammetry > Mesh places a mesh in the world
+- Before, the entry made an ordinary leaf generator: it took the first mesh in the Meshes tab (leaf_mesh default 1) and laid it like a leaf on the Tree, so it came out on its side.
+- Now the template is `placed` (templates::Gen::placed): a Leaf generator with extra Mesh:Placed = 1 and leaf_mesh 0, attached to the Tree whatever is selected.
+- gen.rs process: a placed generator skips leaf growth and calls make_placed_mesh once (node 0).
+  - Leaf mesh 0 is a cube 1 unit across standing on the ground (cube_geom: x and z -0.5..0.5, y 0..1, 12 triangles).
+  - Otherwise it's the chosen mesh, after the Meshes tab's Orient/Flip/Scale. Its Growth axis (default +Y) points up the world's Y, so a Y-up file (Blender, glTF) stands as made; a Z-up one needs Growth +Z.
+  - Size (leaf_size x size_scalar) scales it; Position X/Y/Z (extras Mesh:X/Y/Z, -100..100) move it.
+  - Material: Leaves > Material, else the mesh's own reference material.
+  - No crown shading.
+  - It's picked by its triangles (pp ranges) and has one node for Node mode.
+- Leaves panel for a placed generator: the Mesh list's first entry reads "Cube (until a mesh is chosen)", then the Position X/Y/Z rows.
+- Test TM_MESHGEN (+ TM_MESHGEN_FILE):
+  - Added on the Tree, leaf mesh 0: bounds (-0.5, 0, -0.5)..(0.5, 1, 0.5), 12 triangles.
+  - With the person's Mushroom.fbx chosen: 224 triangles, bounds (-3.17, 0.04, -3.34)..(3.17, 6.30, 3.34), upright.
+
+## Picture 126: Mesh generator panel, stump icon, empty-graph hint, mesh preview
+- Properties panel for a Photogrammetry Mesh generator: the original's Mesh generator layout, read from SpeedTree 8.4.2 (stprops::MESH_PROPS, stpanel::MESH_TABS).
+  - Tabs (sub_1400f1ab0): All, Gen, Mesh (Mesh/Lightmap/Deformation/Orientation), Weld, Material (Material/Vertex Color), LOD (Dynamic LOD).
+  - Generation: as every generator, defaulting to Classic and Last 0.
+  - Random Seeds: Generation, Geometry, LOD, Vertex colors.
+  - Mesh:
+    - Material list at the top (Material, Mesh with "Cube (until a mesh is chosen)", Weight 1, through the new "<group>^" start-of-group hook), then TreeCraft's Position X/Y/Z.
+    - Use actual size (true), Scale 1, + % of parent 0, Adjust size for group (true), Group size scale 1, Resolution: Mesh LOD 1, Mesh LOD offset 0.
+  - Orientation: Rotate X/Y/Z 0.
+  - Deformation: Lock to parent (true), Start Absolute / + % of parent 0, Radial scale 1.
+  - Weld: Enabled off, Keep on, Start 0.5, Distance 0.5, Clearance 0.1, Geometry Segments 1, Spread / Spacing / Stretch / Shift 0.1.
+  - Vertex Color: Red/Green/Hidden Green/Blue.
+  - Dynamic LOD: Treat as Branches / Leaves / Fronds / Decorators, Weight 1, Mesh index 1.
+  - Lightmap: Weight 1.
+- What drives the placed mesh (gen.rs make_placed_mesh):
+  - Mesh:Scale x Size scalar.
+  - Use actual size: off fits the mesh to 1 unit tall.
+  - Orientation:Rotate X/Y/Z: degrees, XYZ order, about the origin.
+  - Generation:Sink: a share of its height down.
+  - The rest are kept and shown faint.
+- The header reads "Mesh generator".
+- Graph icon: a tree stump (nodeicons Stump: wide body, flared roots, a sawn top with three growth rings, bark grooves) on wood brown (0.55, 0.36, 0.2).
+- Empty graph (only the Tree):
+  - A see-through light panel (0.78, 0.84, 0.94, alpha 0.32) right of the Tree's name, with a white arrow pointing back at the Tree and "Add to this generator / to begin modeling", like the original's.
+  - The old centred "Use + Add..." line is gone.
+- Meshes tab preview:
+  - Lit now (Lighting unlit false, as the viewport).
+  - With no reference material, or the new "Texture" box unticked (on by default), it's plain grey (0.62), two-sided.
+  - Wire shaded and Wireframe draw black wires (0.02, 0.02, 0.03).
+- Test TM_MESHGEN + TM_MESHGEN_VIEW (props / meshes / wire), with pictures checked:
+  - The Mesh panel has the six tabs.
+  - The icon is Stump.
+  - The mushroom preview is lit grey; the wireframe is black.
+  - The empty graph shows the hint at the Tree.
+
+## Picture 127: light grey inputs, Material / Vertex Color tabs, custom mesh not showing
+- Inputs everywhere are light grey with white text, as in the original (ui.rs C_INPUT (0.40, 0.40, 0.41), hot C_INPUT_HOT (0.46, 0.46, 0.47)):
+  - number boxes;
+  - slider dials (dark ribs on light grey now);
+  - drop-down lists (white arrow);
+  - tick boxes;
+  - the panel's text boxes (dark while typing);
+  - panels and buttons keep their dark greys.
+- Mesh generator tabs: All, Gen, Mesh, Weld, Material, Vertex Color, LOD.
+  - Material shows the Mesh group's Material list (Material, Mesh, Weight). The table's "Mesh:Material" entry exists only to put the group on that tab and isn't drawn as a row.
+  - Vertex Color has its own tab.
+  - The start-of-group hook is now "<group>^<tab name>", so Position (TreeCraft) stays off the Material tab.
+- The custom mesh "not showing" (the person's Mesh_Paint_Test_01.tcm, Trunk_Scan from Coco_Bake_Custom_Low.fbx): it was drawn but at its file's own coordinates, y 3,456..16,620 and z up to 8,433 units, far out of view. Fixes:
+  - make_placed_mesh sets the footprint's middle over the origin and the lowest point on the ground.
+  - Choosing a different mesh in the list frames the view on it after it's drawn (extra Mesh:Frame, taken by regenerate).
+  - FBX import applies the file's GlobalSettings UnitScaleFactor (cm per unit) / 100, so files come in metres: a Blender export (100) is unchanged; this scan's file (1, cm) reads 131.6 tall instead of 13,165.
+  - A tree saved before keeps its stored mesh until the level's Reload.
+- Test TM_OPEN + TM_MESHDIAG (+ TM_MESHDIAG_TAB):
+  - Trunk_Scan drew at (-2436, 0, -5003)..(2436, 13164, 5003), centred, and is visible in the pictures.
+  - Mushroom: (-3.17, 0, -3.34)..(3.17, 6.26, 3.34).
